@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Fashion Wing · Admin Panel</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<style>
+body{font-family:Inter,system-ui,sans-serif}
+.navbtn{font-weight:700;letter-spacing:.01em;transition:all .15s ease}
+.navbtn.active{background:#fff7ed;color:#c2410c;font-weight:800}
+.field{width:100%;border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;font-size:13px;outline:none;background:#fff}
+.field:focus{border-color:#fb923c;box-shadow:0 0 0 3px #ffedd555}
+.panel{display:none}
+.panel.active{display:block}
+.tabular-nums{font-variant-numeric:tabular-nums}
+@media print {
+  body.tfw-printing-invoice > *:not(#invoice-preview-modal) { display: none !important; }
+  body.tfw-printing-invoice #invoice-preview-modal { position: static !important; background: white !important; padding: 0 !important; overflow: visible !important; }
+  body.tfw-printing-invoice #invoice-preview-modal .invoice-toolbar { display: none !important; }
+  body.tfw-printing-invoice #invoice-paper-host { box-shadow: none !important; margin: 0 !important; }
+}
+
+/* Variant and gallery administration UI styling */
+#tab-products input[type=file]{max-width:100%} #tab-products button:hover{filter:brightness(.97)}
+@media print {.tfw-barcode-print svg{width:2in!important;height:1in!important}}
+</style>
+<style>[data-invoice]{width:36px!important;height:36px!important;padding:0!important;font-size:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}[data-invoice]::after{content:"▣";font-size:16px}</style>
+<style>@media screen{body{background:#f5f3fa}#admin-app-shell>aside{background:linear-gradient(165deg,#21143d,#32165b);padding:20px 14px} .tfw-nav-group{font-size:10px;letter-spacing:.13em;color:#c4b5fd;font-weight:800;padding:14px 12px 4px} .navbtn:hover{background:#ede9fe;color:#5b21b6}.navbtn.active{background:#f3e8ff;color:#6b21a8;box-shadow:inset 3px 0 #f97316}#admin-app-shell main>header{border-bottom:2px solid #ede9fe;box-shadow:0 3px 12px #312e8108}.panel>div.bg-white,.panel .grid>div.bg-white{box-shadow:0 4px 18px #312e8109;border-color:#e7e1ef}.panel h2,.panel h3{letter-spacing:-.015em}.field{border-color:#ddd6e8;min-height:38px}.field:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px #ede9fe}#tab-banners>div{max-width:none}#banner-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}#banner-form>*{margin:0!important}#banner-form>label:first-child,#banner-preview{grid-column:1/-1}#banner-form>button{justify-self:start} @media(min-width:768px){#admin-app-shell>aside{position:sticky;top:0;height:100vh;overflow-y:auto}#admin-app-shell main>header{position:sticky;top:0;z-index:20}}@media(max-width:767px){#banner-form{grid-template-columns:1fr}#admin-app-shell main>header+div{scrollbar-width:thin}}}</style><style>@media(max-width:767px){#admin-app-shell main{width:100%;min-width:0}#admin-app-shell main>header+div{display:flex;flex-wrap:wrap;overflow:visible}#admin-app-shell main>header+div .navbtn{flex:1 1 auto}#tab-staff form,#staff-roles,#payment-availability-controls{grid-template-columns:1fr!important}#tab-staff input{min-width:0}#orders-table>*{overflow-wrap:anywhere}}</style></head>
+<body class="bg-slate-50 text-slate-800">
+
+<!-- ================= INLINE ADMIN AUTH / SETUP GATE ================= -->
+<div id="admin-auth-gate" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4">
+  <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+    <div class="px-6 py-5 bg-gradient-to-r from-orange-600 via-orange-700 to-amber-800 text-white flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/30 grid place-items-center overflow-hidden shrink-0">
+        <img src="logo.png" alt="Logo" class="w-full h-full object-contain p-1" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')" />
+        <i data-lucide="feather" class="w-5 h-5 text-white hidden"></i>
+      </div>
+      <div>
+        <h2 id="auth-gate-title" class="text-base font-extrabold tracking-tight">Admin Console Sign In</h2>
+        <p id="auth-gate-subtitle" class="text-[11px] text-orange-100">The Fashion Wing Management Workspace</p>
+      </div>
+    </div>
+    <form id="admin-auth-form" class="p-6 space-y-4 text-xs">
+      <div id="auth-name-wrap" class="hidden">
+        <label class="block font-bold text-slate-700 mb-1">Administrator Name *</label>
+        <input id="auth-admin-name" class="field" placeholder="e.g. Store Admin">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Username *</label>
+        <input id="auth-username" required class="field" placeholder="Enter admin username">
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Password *</label>
+        <input id="auth-password" type="password" required minlength="4" class="field" placeholder="Enter password">
+      </div>
+      <p id="auth-gate-hint" class="text-[11px] text-slate-500 bg-orange-50 border border-orange-200 rounded-xl p-2.5 hidden"></p>
+      <p id="auth-gate-error" class="text-[11px] text-rose-600 font-bold hidden"></p>
+      <button type="submit" id="auth-submit-btn" class="w-full py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer transition-colors">
+        Sign In to Admin Panel
+      </button>
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+        <a href="Homepage_Admin_Connected.html" class="font-semibold text-slate-600 hover:text-orange-700">← Back to Storefront</a>
+        <button type="button" id="auth-reset-demo-btn" class="font-semibold text-orange-700 hover:underline cursor-pointer">Use / Reset Default Access</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="admin-app-shell" class="min-h-screen flex">
+<aside class="w-64 bg-slate-950 text-white p-5 hidden md:flex flex-col shrink-0">
+ <div class="flex items-center gap-3 mb-9">
+   <div class="w-10 h-10 bg-orange-600 rounded-xl grid place-items-center overflow-hidden">
+     <img src="logo.png" alt="Logo" class="w-full h-full object-contain p-1" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden')" />
+     <i data-lucide="feather" class="w-5 h-5 text-white hidden"></i>
+   </div>
+   <div><b class="text-sm font-extrabold">The Fashion Wing</b><p class="text-[10px] text-slate-400">ADMIN CONSOLE</p></div>
+ </div>
+ <nav class="space-y-1.5 text-sm"><p class="tfw-nav-group">WORKSPACE</p><button class="navbtn active w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="overview"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Overview</span></button><p class="tfw-nav-group">COMMERCE</p><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="products"><i data-lucide="package" class="w-4 h-4"></i><span>Products</span></button><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="attributes"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Attributes</span></button><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="orders"><i data-lucide="shopping-bag" class="w-4 h-4"></i><span>Orders</span></button><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="payments"><i data-lucide="wallet" class="w-4 h-4"></i><span>Payments</span></button><p class="tfw-nav-group">CUSTOMER EXPERIENCE</p><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="customers"><i data-lucide="users" class="w-4 h-4"></i><span>Customers</span></button><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="reviews"><i data-lucide="star" class="w-4 h-4"></i><span>Reviews</span></button><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="notifications"><i data-lucide="megaphone" class="w-4 h-4"></i><span>Notifications</span></button><p class="tfw-nav-group">MARKETING</p><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="coupons"><i data-lucide="ticket-percent" class="w-4 h-4"></i><span>Coupons</span></button><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="events"><i data-lucide="calendar-days" class="w-4 h-4"></i><span>Events &amp; Timers</span></button><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="banners"><i data-lucide="image" class="w-4 h-4"></i><span>Banners</span></button><p class="tfw-nav-group">SYSTEM</p><button class="navbtn w-full text-left px-3.5 py-2.5 rounded-xl font-bold flex items-center gap-2.5 cursor-pointer" data-tab="settings"><i data-lucide="settings" class="w-4 h-4"></i><span>Settings</span></button><button class="navbtn w-full text-left px-3 py-2 rounded-xl font-bold" data-tab="staff"><i data-lucide="users-round" class="w-4 h-4 inline-block mr-2"></i>Staff &amp; Roles</button></nav>
+ <div class="mt-auto text-xs text-slate-400 space-y-2 border-t border-slate-800 pt-4">
+   <p id="admin-name-label" class="text-white font-bold"></p>
+   <a href="Homepage_Admin_Connected.html" class="block hover:text-white">↗ View Storefront (Connected)</a>
+   <a href="Homepage.html" class="block hover:text-white">↗ View Classic Storefront</a>
+   <button id="logout" class="text-rose-300 hover:text-white font-semibold pt-1 cursor-pointer">Log out</button>
+ </div>
+</aside>
+
+<main class="flex-1 min-w-0">
+ <header class="bg-white border-b border-slate-200 px-4 sm:px-7 py-4 flex items-center justify-between gap-3">
+   <div>
+     <p class="text-[10px] uppercase tracking-widest text-orange-600 font-bold">Management workspace</p>
+     <h1 id="page-title" class="text-xl font-black text-slate-900">Overview</h1>
+   </div>
+   <div class="flex items-center gap-2">
+     <a href="Homepage_Admin_Connected.html" class="text-xs font-bold text-slate-700 hover:text-orange-700 border border-slate-200 hover:border-orange-300 rounded-lg px-3 py-2 transition-colors">Storefront</a>
+     <a href="Homepage.html" class="hidden sm:inline-block text-xs font-bold text-slate-700 hover:text-orange-700 border border-slate-200 hover:border-orange-300 rounded-lg px-3 py-2 transition-colors">Classic View</a>
+     <button id="mobile-logout" class="md:hidden text-xs text-rose-600 font-bold cursor-pointer">Logout</button>
+   </div>
+ </header>
+
+ <!-- Mobile Navigation Bar -->
+ <div class="md:hidden flex gap-2 overflow-x-auto bg-white border-b p-3 text-xs">
+  <button class="navbtn active px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="overview">Overview</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="products">Products</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="orders">Orders</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="customers">Customers</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="coupons">Coupons</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="notifications">Notifications</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="reviews">Reviews</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="payments">Payments</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="attributes">Attributes</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="events">Events &amp; Timers</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="banners">Banners</button>
+  <button class="navbtn px-3.5 py-2 rounded-lg font-bold whitespace-nowrap" data-tab="settings">Settings</button><button class="navbtn px-3 py-2 rounded-lg" data-tab="staff"><i data-lucide="users-round" class="w-4 h-4 inline-block"></i> Staff &amp; Roles</button>
+ </div>
+
+ <div class="p-4 sm:p-7 max-w-7xl mx-auto">
+  <!-- ================= OVERVIEW TAB ================= -->
+  <section id="tab-overview" class="panel active space-y-6">
+   <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active Products</p>
+      <b id="stat-products" class="text-2xl font-black text-slate-900 mt-1 block tabular-nums">0</b>
+    </div>
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Orders</p>
+      <b id="stat-orders" class="text-2xl font-black text-slate-900 mt-1 block tabular-nums">0</b>
+    </div>
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active Orders</p>
+      <b id="stat-active" class="text-2xl font-black text-orange-600 mt-1 block tabular-nums">0</b>
+    </div>
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Revenue</p>
+      <b id="stat-revenue" class="text-2xl font-black text-emerald-700 mt-1 block tabular-nums">৳0</b>
+    </div>
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Customers</p>
+      <b id="stat-customers" class="text-2xl font-black text-slate-900 mt-1 block tabular-nums">0</b>
+    </div>
+   </div>
+
+   <!-- Recent Orders Card -->
+   <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+     <div class="flex items-center justify-between mb-3">
+       <h2 class="font-extrabold text-base text-slate-900">Recent orders</h2>
+       <span class="text-[11px] text-slate-400 font-medium">Latest 6 orders</span>
+     </div>
+     <div id="recent-orders" class="overflow-x-auto"></div>
+   </div>
+
+   <!-- Side-by-Side Graphs -->
+   <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+     <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
+       <div class="flex items-start justify-between gap-2 mb-3">
+         <div>
+           <span class="text-[10px] font-bold uppercase tracking-wider text-orange-600">Date-wise Volume</span>
+           <h3 class="font-extrabold text-sm sm:text-base text-slate-900">Daily Product Orders &amp; Deliveries</h3>
+           <p class="text-[11px] text-slate-500">তারিখ অনুসারে কোন তারিখে কতগুলো প্রোডাক্ট অর্ডার ও ডেলিভারি হয়েছে</p>
+         </div>
+       </div>
+       <div class="relative h-64 w-full">
+         <canvas id="daily-orders-line-chart"></canvas>
+       </div>
+     </div>
+
+     <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
+       <div class="flex items-start justify-between gap-2 mb-3">
+         <div>
+           <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Monthly Order Value</span>
+           <h3 class="font-extrabold text-sm sm:text-base text-slate-900">Month-wise Placed Order Amount (৳)</h3>
+           <p class="text-[11px] text-slate-500">প্রত্যেক মাস অনুযায়ী মোট কত টাকার অর্ডার প্লেস হয়েছে</p>
+         </div>
+       </div>
+       <div class="relative h-64 w-full">
+         <canvas id="monthly-amount-chart"></canvas>
+       </div>
+     </div>
+   </div>
+
+   <!-- Month-wise Total Sale Pie Chart -->
+   <div class="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs">
+     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+       <div>
+         <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Total Sales Breakdown</span>
+         <h3 class="font-extrabold text-base text-slate-900">Month-wise Total Sale Share (৳)</h3>
+         <p class="text-xs text-slate-500">প্রত্যেক মাস ওয়াইজ মোট কত টাকার প্রোডাক্ট অর্ডার / সেল এসেছে তার পাই চার্ট</p>
+       </div>
+       <div id="total-sale-summary-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-200 text-xs font-extrabold text-orange-800 tabular-nums">
+         Total Sales: ৳0
+       </div>
+     </div>
+     <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+       <div class="md:col-span-6 relative h-72 flex items-center justify-center">
+         <canvas id="monthly-sales-pie-chart"></canvas>
+       </div>
+       <div id="monthly-sales-legend-table" class="md:col-span-6 space-y-2 text-xs"></div>
+     </div>
+   </div>
+
+   <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">এই প্যানেলটি একই ব্রাউজারের LocalStorage ব্যবহার করে উভয় Storefront (Homepage_Admin_Connected ও Homepage) এর সাথে রিয়েল-টাইম যুক্ত।</p>
+  </section>
+
+  <!-- ================= PRODUCTS TAB ================= -->
+  <section id="tab-products" class="panel space-y-4">
+   <div class="flex flex-wrap items-center justify-between gap-3">
+     <div>
+       <h2 class="font-extrabold text-lg text-slate-900">Product catalogue</h2>
+       <p class="text-xs text-slate-500">একাধিক ছবি আপলোড, কালার অনুযায়ী আলাদা ছবি সেট, Active/Inactive টগল, এডিট ও ডিলিট সব এখান থেকেই পরিচালনা করুন।</p>
+     </div>
+     <div class="flex flex-wrap items-center gap-2">
+       <button id="export-products-excel" class="border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold rounded-xl px-3 py-2 cursor-pointer">Export Excel</button>
+       <button id="export-products-pdf" class="border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold rounded-xl px-3 py-2 cursor-pointer">Export Barcode PDF</button>
+       <button id="add-product" class="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl px-4 py-2.5 cursor-pointer transition-colors">＋ Add product</button>
+     </div>
+   </div>
+   <div class="flex flex-wrap items-center gap-3">
+     <select id="product-category-filter" class="field max-w-xs"><option value="">All categories</option></select>
+     <select id="product-status-filter" class="field max-w-[180px]"><option value="">All statuses</option><option value="active">Active only</option><option value="inactive">Inactive only</option></select>
+   </div>
+   <div id="products-table" class="space-y-3"></div>
+  </section>
+
+  <!-- ================= ATTRIBUTES & CATEGORIES TAB ================= -->
+  <section id="tab-attributes" class="panel">
+   <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-5">
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+     <div><h3 class="font-extrabold text-sm">Category &amp; Subcategory Manager</h3><p class="text-[11px] text-slate-500">Unlimited parent, subcategory and child category levels.</p></div>
+     <form id="category-form" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+      <input id="category-name" class="field" required placeholder="Category name"><textarea id="category-description" class="field sm:col-span-2" placeholder="Category details / homepage description"></textarea>
+      <label class="field text-xs">Category icon <input id="category-icon" type="file" accept="image/*" class="block mt-1 text-xs"></label>
+      <select id="category-parent" class="field"><option value="">Main category (no parent)</option></select>
+      <button class="bg-orange-600 text-white rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Add category</button>
+     </form>
+     <div id="category-tree" class="space-y-1 text-xs max-h-64 overflow-y-auto"></div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+     <div><h3 class="font-extrabold text-sm">Product Attribute Manager</h3><p class="text-[11px] text-slate-500">Create attribute types and add as many values/units as needed.</p></div>
+     <form id="attribute-form" class="grid grid-cols-1 sm:grid-cols-[.8fr_1fr_1.5fr_auto] gap-2">
+      <input id="attribute-type" class="field" required placeholder="Type e.g. Size / Color">
+      <input id="attribute-name" class="field" required placeholder="Attribute label">
+      <input id="attribute-values" class="field" required placeholder="Values: S, M, L / Blue, Black">
+      <button class="bg-orange-600 text-white rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Create</button>
+     </form>
+     <div id="attribute-list" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+    </div>
+   </div>
+  </section>
+
+  <!-- ================= ORDERS TAB ================= -->
+  <section id="tab-orders" class="panel">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <div>
+        <h2 class="font-extrabold text-lg text-slate-900">Order management</h2>
+        <p class="text-xs text-slate-500">Order status পরিবর্তন করলে কাস্টমারদের অ্যাকাউন্টে অটোমেটিক নোটিফিকেশন চলে যাবে।</p>
+      </div>
+      <button id="create-guest-order" class="bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer">＋ Create guest order</button>
+    </div>
+    <div class="bg-white border rounded-2xl p-4 mb-4 space-y-3"><h3 class="font-bold">Order filters & reports</h3><div class="grid grid-cols-2 lg:grid-cols-4 gap-2"><label class="text-xs">From date<input id="report-from" type="date" class="field"></label><label class="text-xs">To date<input id="report-to" type="date" class="field"></label><label class="text-xs">Month<input id="report-month" type="month" class="field"></label><label class="text-xs">Status<select id="report-status" class="field"><option value="">All orders</option><option value="active">Active orders</option><option>Pending</option><option>Confirmed</option><option>Processing</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></label></div><div class="flex flex-wrap gap-2 items-center"><button id="report-reset" class="border rounded-lg px-3 py-2 text-xs">Reset</button><button id="report-xlsx" class="bg-emerald-700 text-white rounded-lg px-3 py-2 text-xs">Download Excel</button><button id="report-pdf" class="bg-purple-700 text-white rounded-lg px-3 py-2 text-xs">Download PDF</button><span id="report-count" class="text-xs"></span></div></div><div id="orders-table" class="space-y-3"></div>
+  </section>
+
+  <!-- ================= CUSTOMERS DIRECTORY & MESSAGING TAB ================= -->
+  <section id="tab-customers" class="panel space-y-4">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div>
+        <h2 class="font-extrabold text-lg text-slate-900">Registered Customers Directory</h2>
+        <p class="text-xs text-slate-500">সব কাস্টমারের তথ্য, জন্মতারিখ (DOB), ডাইরেক্ট মেসেজ এবং এক ক্লিকে Excel / PDF ডাউনলোড সুবিধা।</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="open-broadcast-from-cust" class="inline-flex items-center gap-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl px-3.5 py-2.5 shadow-2xs cursor-pointer transition-colors">
+          <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
+          <span>Message All Customers</span>
+        </button>
+        <button type="button" id="export-customers-excel" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl px-3.5 py-2.5 shadow-2xs cursor-pointer transition-colors">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Excel (.xlsx)</span>
+        </button>
+        <button type="button" id="export-customers-pdf" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl px-3.5 py-2.5 shadow-2xs cursor-pointer transition-colors">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>PDF (.pdf)</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-2xs overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+        <span class="text-xs font-bold text-slate-600">Showing <b id="filtered-cust-count" class="text-slate-900">0</b> customers</span>
+        <div class="relative w-full sm:w-72">
+          <input type="search" id="customer-search-input" placeholder="Search name, mobile, email, DOB..." class="field !py-2 !pl-9 text-xs" />
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
+          <thead>
+            <tr class="bg-slate-100/80 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+              <th class="py-3 px-4">#</th>
+              <th class="py-3 px-4">Customer Name</th>
+              <th class="py-3 px-4">Mobile Number</th>
+              <th class="py-3 px-4">Email Address</th>
+              <th class="py-3 px-4">Date of Birth</th>
+              <th class="py-3 px-4">Full Address</th>
+              <th class="py-3 px-4 text-center">Orders</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="customers-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= COUPONS TAB ================= -->
+  <section id="tab-coupons" class="panel space-y-5">
+    <div>
+      <h2 class="font-extrabold text-lg text-slate-900">Coupon Management</h2>
+      <p class="text-xs text-slate-500">শতকরা বা নির্দিষ্ট টাকা ছাড় তৈরি করুন, কাস্টমার বেছে নিন এবং তাদের ইন-অ্যাপ নোটিফিকেশন পাঠান।</p>
+    </div>
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+        <h3 class="font-extrabold text-sm">Create a coupon</h3>
+        <form id="coupon-form" class="space-y-3">
+          <label class="block text-xs font-bold">Coupon code *
+            <input id="coupon-code" class="field mt-1 uppercase" required maxlength="24" placeholder="WELCOME10">
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block text-xs font-bold">Discount type
+              <select id="coupon-type" class="field mt-1"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (৳)</option></select>
+            </label>
+            <label class="block text-xs font-bold">Discount value *
+              <input id="coupon-value" type="number" min="1" step="0.01" required class="field mt-1" placeholder="10">
+            </label>
+          </div>
+          <label class="block text-xs font-bold">Who can use this coupon?
+            <select id="coupon-audience" class="field mt-1">
+              <option value="all">All customers</option>
+              <option value="new">New customers (no previous orders)</option>
+              <option value="birthday">Birthday customers (today)</option>
+              <option value="specific">Selected customers only</option>
+            </select>
+          </label>
+          <label id="coupon-specific-wrap" class="hidden block text-xs font-bold">Select specific customers (Ctrl/Cmd for multiple)
+            <select id="coupon-specific-customers" multiple size="6" class="field mt-1"></select>
+          </label>
+          <label class="block text-xs font-bold">Expiry date (optional)
+            <input id="coupon-expiry" type="date" class="field mt-1">
+          </label>
+          <label class="block text-xs font-bold">Notification message
+            <textarea id="coupon-message" rows="2" class="field mt-1" placeholder="You have received a special discount coupon!"></textarea>
+          </label>
+          <label class="flex items-center gap-2 text-xs font-bold"><input id="coupon-send-notification" type="checkbox" checked class="accent-orange-600"> Notify eligible customers after creating</label>
+          <button class="w-full bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer">Create Coupon &amp; Notify</button>
+        </form>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+        <h3 class="font-extrabold text-sm">Birthday Popup &amp; Offer Settings</h3>
+        <p class="text-xs text-slate-500">এই সেটিংস Coupons ট্যাবেই রাখা হয়েছে। {name} লিখলে কাস্টমারের নাম বসবে।</p>
+        <form id="birthday-settings-form" class="space-y-3">
+          <label class="flex items-center gap-2 text-xs font-bold">
+            <input id="birthday-enabled" type="checkbox" class="accent-orange-600" checked> Enable birthday popup &amp; auto-coupon
+          </label>
+          <label class="block text-xs font-bold">Popup heading
+            <input id="birthday-title-setting" class="field mt-1" placeholder="Happy Birthday!">
+          </label>
+          <label class="block text-xs font-bold">Birthday message
+            <textarea id="birthday-message-setting" class="field mt-1" rows="2" placeholder="Happy Birthday {name}!"></textarea>
+          </label>
+          <label class="block text-xs font-bold">Offer title
+            <input id="birthday-offer-title-setting" class="field mt-1" placeholder="Your Birthday Gift">
+          </label>
+          <label class="block text-xs font-bold">Offer message
+            <textarea id="birthday-offer-message-setting" class="field mt-1" rows="2" placeholder="Enjoy {discount} off on your birthday shopping!"></textarea>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="block text-xs font-bold">Coupon Code *
+              <input id="birthday-offer-code-setting" class="field mt-1 uppercase" required placeholder="BDAY15">
+            </label>
+            <label class="block text-xs font-bold">Discount Type
+              <select id="birthday-discount-type-setting" class="field mt-1">
+                <option value="percent">Percentage (%)</option>
+                <option value="fixed">Fixed Amount (৳)</option>
+              </select>
+            </label>
+            <label class="block text-xs font-bold">Discount Value *
+              <input id="birthday-discount-value-setting" type="number" min="1" step="0.01" required class="field mt-1" placeholder="15">
+            </label>
+          </div>
+          <button class="bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer">
+            Save &amp; Update Birthday Coupon
+          </button>
+        </form>
+      </div>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-5">
+      <div class="flex items-center justify-between gap-3 mb-3"><h3 class="font-extrabold text-sm">Created Coupons</h3><span id="coupon-count" class="text-xs text-slate-500">0 coupons</span></div>
+      <div id="coupons-list" class="space-y-2"></div>
+    </div>
+  </section>
+
+  <!-- ================= NOTIFICATIONS & BROADCAST TAB ================= -->
+  <section id="tab-notifications" class="panel">
+    <div class="mb-4">
+      <h2 class="font-extrabold text-lg text-slate-900">Notification &amp; Direct Messaging Center</h2>
+      <p class="text-xs text-slate-500">সব কাস্টমারকে একসাথে অফার/ঘোষণা পাঠান অথবা নির্দিষ্ট কোনো কাস্টমারকে ব্যক্তিগত মেসেজ দিন।</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 rounded-2xl bg-white border border-slate-200/80 p-5 shadow-2xs space-y-4 h-fit">
+        <h3 class="text-sm font-extrabold text-slate-900 border-b border-slate-200 pb-2.5 flex items-center gap-2">
+          <i data-lucide="send" class="w-4 h-4 text-orange-600"></i>
+          <span>Compose Notification / Message</span>
+        </h3>
+        <form id="admin-send-notif-form" class="space-y-3.5 text-xs">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Recipient *</label>
+            <select id="notif-recipient-select" required class="field font-semibold">
+              <option value="ALL">All Customers (Broadcast to Everyone)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Notification Title *</label>
+            <input type="text" id="notif-title-input" required placeholder="e.g. Special Birthday Offer / Order Update" class="field" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Message Content *</label>
+            <textarea id="notif-message-input" rows="4" required placeholder="Write your message for the customer(s)..." class="field"></textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-2xs cursor-pointer transition-colors">
+            Send Notification Now
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-7 rounded-2xl bg-white border border-slate-200/80 p-5 shadow-2xs space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">Sent Notifications Log</h3>
+          <button type="button" id="clear-notif-log-btn" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">Clear Log</button>
+        </div>
+        <div id="admin-sent-notifs-list" class="space-y-2.5 max-h-[62vh] overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= REVIEWS TAB ================= -->
+  <section id="tab-reviews" class="panel">
+    <h2 class="font-extrabold text-lg text-slate-900 mb-4">Product reviews</h2>
+    <div id="reviews-table" class="space-y-3"></div>
+  </section>
+
+  <!-- ================= PAYMENTS TAB ================= -->
+  <section id="tab-payments" class="panel">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 max-w-2xl">
+      <form id="payments-form" class="space-y-3">
+        <h3 class="font-extrabold text-base text-slate-900">Payment Accounts &amp; Instructions</h3>
+        <p class="text-xs text-slate-500">Enter account number and transfer instructions for manual payments shown during storefront checkout.</p>
+        <label class="block text-xs font-bold">bKash Personal<input id="pay-bkash-personal" class="field mt-1" placeholder="Account / instruction"></label>
+        <label class="block text-xs font-bold">bKash Agent<input id="pay-bkash-agent" class="field mt-1" placeholder="Account / instruction"></label>
+        <label class="block text-xs font-bold">Nagad Personal<input id="pay-nagad-personal" class="field mt-1" placeholder="Account / instruction"></label>
+        <label class="block text-xs font-bold">Nagad Agent<input id="pay-nagad-agent" class="field mt-1" placeholder="Account / instruction"></label>
+        <label class="block text-xs font-bold">Rocket Personal<input id="pay-rocket-personal" class="field mt-1" placeholder="Account / instruction"></label>
+        <label class="block text-xs font-bold">Rocket Agent<input id="pay-rocket-agent" class="field mt-1" placeholder="Account / instruction"></label>
+        <label class="block text-xs font-bold">Other MFS<input id="pay-other-mfs" class="field mt-1" placeholder="Provider / account / instruction"></label>
+        <label class="block text-xs font-bold">Bank Transfer<input id="pay-bank-transfer" class="field mt-1" placeholder="Bank, account name, number, branch"></label>
+        <div class="grid grid-cols-2 gap-2 mt-2" id="payment-availability-controls"><label class="flex items-center gap-2 text-xs p-2 border rounded-lg"><input type="checkbox" data-payment-enabled="Cash on Delivery"> Cash on Delivery</label><label class="flex items-center gap-2 text-xs p-2 border rounded-lg"><input type="checkbox" data-payment-enabled="bKash Personal" checked> Show bKash Personal at checkout</label><label class="flex items-center gap-2 text-xs p-2 border rounded-lg"><input type="checkbox" data-payment-enabled="bKash Agent" checked> Show bKash Agent at checkout</label><label class="flex items-center gap-2 text-xs p-2 border rounded-lg"><input type="checkbox" data-payment-enabled="Nagad Personal" checked> Show Nagad Personal at checkout</label><label class="flex items-center gap-2 text-xs p-2 border rounded-lg"><input type="checkbox" data-payment-enabled="Nagad Agent" checked> Show Nagad Agent at checkout</label><label class="flex items-center gap-2 text-xs p-2 border rounded-lg"><input type="checkbox" data-payment-enabled="Rocket Personal" checked> Show Rocket Personal at checkout</label><label class="flex items-center gap-2 text-xs p-2 border rounded-lg"><input type="checkbox" data-payment-enabled="Rocket Agent" checked> Show Rocket Agent at checkout</label><label class="flex items-center gap-2 text-xs p-2 border rounded-lg"><input type="checkbox" data-payment-enabled="Other MFS" checked> Show Other MFS at checkout</label><label class="flex items-center gap-2 text-xs p-2 border rounded-lg"><input type="checkbox" data-payment-enabled="Bank Transfer" checked> Show Bank Transfer at checkout</label></div><button type="submit" class="bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer">Save Payment Instructions</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= EVENTS & TIMERS TAB ================= -->
+  <section id="tab-events" class="panel space-y-5">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 max-w-3xl space-y-4">
+      <div>
+        <h2 class="font-extrabold text-lg text-slate-900">Events &amp; Campaign</h2>
+        <p class="text-xs text-slate-500">হোমপেজের Categories-এর নিচে ইভেন্টের নাম বাম পাশে এবং Countdown / Remaining টাইমার (Day, Hour, Minute, Second) ডান পাশে দেখাবে।</p>
+      </div>
+      <form id="event-form" class="grid gap-3">
+        <input id="event-id" type="hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block text-xs font-bold">Event Title *
+            <input id="event-title" class="field mt-1" required placeholder="e.g. Winter Sale">
+          </label>
+          <label class="block text-xs font-bold">Type
+            <select id="event-type" class="field mt-1">
+              <option value="event">Event</option>
+              <option value="campaign">Campaign</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="block text-xs font-bold">Event / Campaign Icon (Optional)
+            <input id="event-icon-file" type="file" accept="image/*" class="field mt-1 text-xs">
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs font-bold"><input id="event-menu-visible" type="checkbox" checked class="accent-orange-600"> Show icon/title in Deals menu</label>
+          <label class="block text-xs font-bold">Offer / Subtitle text
+          <input id="event-desc" class="field mt-1" placeholder="e.g. Up to 40% off on selected styles — Limited time only!">
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block text-xs font-bold">Upload Background Image (Optional)
+            <input id="event-image-file" type="file" accept="image/*" class="field mt-1 text-xs">
+          </label>
+          <label class="block text-xs font-bold">Or Background Image URL (Optional)
+            <input id="event-image" class="field mt-1" placeholder="https://... (optional)">
+          </label>
+        </div>
+
+        <!-- Timer Configuration Box -->
+        <div class="rounded-xl border border-orange-200 bg-orange-50/70 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-orange-800">Event Timer Settings (Days · Hours · Minutes · Seconds)</span>
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+              <input id="event-timer-enabled" type="checkbox" checked class="accent-orange-600"> Show Live Timer
+            </label>
+          </div>
+
+          <div id="event-timer-fields" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="block text-xs font-bold">Timer Display Mode
+                <select id="event-timer-mode" class="field mt-1">
+                  <option value="countdown">Countdown (Target End Date &amp; Time)</option>
+                  <option value="remaining">Remaining Time (Duration: Days / Hours / Mins / Secs)</option>
+                  <option value="both">Both (Live Countdown + Remaining Badge)</option>
+                </select>
+              </label>
+              <label class="block text-xs font-bold">Optional Category Link
+                <input id="event-category" class="field mt-1" placeholder="e.g. Men, Women, Kids, Offers">
+              </label>
+            </div>
+
+            <div id="event-end-wrap">
+              <label class="block text-xs font-bold">Target End Date &amp; Time (For Countdown)
+                <input id="event-end" class="field mt-1" type="datetime-local">
+              </label>
+            </div>
+
+            <div id="event-remaining-wrap" class="space-y-1.5">
+              <span class="block text-xs font-bold text-slate-700">Set Remaining Duration (Days, Hours, Minutes, Seconds)</span>
+              <div class="grid grid-cols-4 gap-2">
+                <label class="block text-[10px] font-bold text-slate-600">Days
+                  <input id="event-rem-days" type="number" min="0" value="2" class="field mt-0.5 text-center font-bold">
+                </label>
+                <label class="block text-[10px] font-bold text-slate-600">Hours
+                  <input id="event-rem-hours" type="number" min="0" max="23" value="12" class="field mt-0.5 text-center font-bold">
+                </label>
+                <label class="block text-[10px] font-bold text-slate-600">Minutes
+                  <input id="event-rem-mins" type="number" min="0" max="59" value="30" class="field mt-0.5 text-center font-bold">
+                </label>
+                <label class="block text-[10px] font-bold text-slate-600">Seconds
+                  <input id="event-rem-secs" type="number" min="0" max="59" value="0" class="field mt-0.5 text-center font-bold">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+          <input id="event-active" type="checkbox" checked class="accent-orange-600"> Active on Storefront
+        </label>
+
+        <div class="flex gap-2">
+          <button id="event-submit" class="bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer">Add Event</button>
+          <button type="button" id="event-cancel" class="hidden border border-slate-300 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Cancel edit</button>
+        </div>
+      </form>
+      <div class="border-t pt-4">
+        <h3 class="font-extrabold text-sm text-slate-900 mb-3">Manage Created Events</h3>
+        <div id="event-list" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BANNERS TAB ================= -->
+  <section id="tab-banners" class="panel">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 max-w-3xl">
+      <h2 class="font-extrabold text-lg text-slate-900 mb-3">Homepage hero / banner settings</h2>
+      <div class="flex flex-wrap gap-2 mb-4"><button type="button" id="banner-new" class="bg-purple-700 text-white rounded-xl px-4 py-2 text-xs font-bold">＋ New banner</button><span id="banner-edit-label" class="text-xs self-center font-bold text-slate-500"></span></div>
+      <form id="banner-form" class="space-y-3">
+        <label class="block text-xs font-bold">Banner title</label>
+        <input id="banner-title" class="field" placeholder="Fresh Arrivals & Seasonal Deals">
+        <input id="banner-subtitle" class="field" placeholder="Subtitle text">
+        <input id="banner-button-text" class="field" placeholder="Button label (optional)">
+        <input id="banner-button-url" class="field" placeholder="Button link URL (optional)">
+        <label class="flex items-center gap-2 text-xs font-bold"><input id="banner-show-button" type="checkbox" checked class="accent-orange-600"> Show banner button</label>
+        <label class="block text-xs font-bold">Upload banner image<input id="banner-file" type="file" accept="image/*" class="field mt-1"></label>
+        <input id="banner-image" class="field" placeholder="Or paste banner image URL">
+        <div id="banner-preview" class="hidden"><img class="max-h-48 w-full rounded-xl object-contain bg-slate-100" alt="Banner preview"></div>
+        <label class="block text-xs font-bold">Expiry date & time (local time; optional)<input id="banner-expiry" type="datetime-local" class="field mt-1"></label><label class="flex gap-2 text-xs font-bold"><input id="banner-active" type="checkbox" checked> Active</label><button class="bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-5 py-2.5 text-xs font-bold cursor-pointer">Save banner</button>
+      </form>
+    </div>
+    <div class="bg-white border rounded-2xl p-5 mt-4"><h3 class="font-extrabold mb-3">Banner library</h3><div id="banner-library" class="space-y-3"></div></div>
+  </section>
+
+<section id="tab-staff" class="panel space-y-4"><div class="bg-white border rounded-2xl p-5"><h2 class="font-black text-lg">Staff & Roles</h2><p class="text-xs text-slate-500">Assign individual permissions. Local browser demo only.</p><form id="staff-form" class="space-y-3 mt-4"><input type="hidden" id="staff-original"><input class="field" id="staff-name" placeholder="Staff name" required><input class="field" id="staff-user" placeholder="Username" required><input class="field" id="staff-pass" type="password" minlength="6" placeholder="Password (6+ characters; blank to retain on edit)"><div id="staff-roles" class="grid sm:grid-cols-2 gap-2"></div><label><input type="checkbox" id="staff-active" checked> Active</label><div><button class="bg-orange-600 text-white rounded-xl px-4 py-2">Save staff</button> <button type="button" id="staff-reset" class="border rounded-xl px-4 py-2">New staff</button></div></form></div><div id="staff-list" class="space-y-2"></div></section>
+  <!-- ================= SETTINGS TAB ================= -->
+  <section id="tab-settings" class="panel">
+   <div class="bg-white border border-slate-200/80 rounded-2xl p-5 max-w-2xl">
+    <h2 class="font-extrabold text-lg text-slate-900 mb-4">Store settings</h2>
+    <form id="settings-form" class="space-y-3">
+      <label class="block text-xs font-bold">Store name<input id="setting-name" class="field mt-1" placeholder="The Fashion Wing"></label>
+      <label class="block text-xs font-bold">Announcement text<input id="setting-announcement" class="field mt-1" placeholder="Announcement bar text"></label>
+      <button class="bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer">Save settings</button>
+    </form>
+    <div class="border-t mt-6 pt-5">
+      <h3 class="font-extrabold text-sm mb-2">Admin credentials</h3>
+      <form id="password-form" class="space-y-3">
+        <input id="new-username" class="field" placeholder="New username">
+        <input id="new-password" class="field" type="password" minlength="6" placeholder="New password (6+ characters)">
+        <button class="bg-slate-900 hover:bg-slate-800 text-white rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer">Update credentials</button>
+      </form>
+    </div>
+   </div>
+  </section>
+ </div>
+</main>
+</div>
+
+<!-- ================= PRODUCT ADD / EDIT MODAL (MULTI-IMAGE + COLOR-TAGGED IMAGES) ================= -->
+<div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+  <form id="product-form" class="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-3xl max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <h3 id="product-modal-title" class="font-black text-lg text-slate-900">Add product</h3>
+      <button type="button" id="close-product" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 font-bold cursor-pointer">✕</button>
+    </div>
+    <input id="p-id" type="hidden">
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <label class="sm:col-span-2 block text-xs font-bold">Product name *
+        <input id="p-name" required class="field mt-1" placeholder="e.g. Classic Cotton Panjabi">
+      </label>
+      <label class="block text-xs font-bold">Category
+        <select id="p-category" class="field mt-1"><option value="">Choose category</option></select>
+      </label>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <label class="block text-xs font-bold">Current Price (৳) *
+        <input id="p-price" type="number" min="0" required class="field mt-1" placeholder="1250">
+      </label>
+      <label class="block text-xs font-bold">Stock quantity *
+        <input id="p-stock" type="number" min="0" step="1" required class="field mt-1" placeholder="e.g. 50">
+      </label>
+      <label class="block text-xs font-bold">Advance payment value
+        <input id="p-advance-percent" type="number" min="0" step="0.01" class="field mt-1" placeholder="0 = none">
+      </label>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><label>Previous Price (৳)<input id="p-previous" type="number" min="0" step="0.01" class="field"></label><label>Discount display<select id="p-discount-mode" class="field"><option value="fixed">Fixed amount</option><option value="percent">Percentage</option></select></label><label>Advance type<select id="p-advance-mode" class="field"><option value="percent">Percentage</option><option value="fixed">Fixed amount (৳ per unit)</option></select></label></div><div id="p-variant-stocks" class="space-y-2"></div><label class="block text-xs font-bold">Fabric &amp; Fit
+      <input id="p-fabric" class="field mt-1" placeholder="100% Premium Combed Cotton">
+    </label>
+
+    <div class="rounded-xl bg-orange-50/70 border border-orange-200/80 p-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-[11px] font-extrabold uppercase tracking-wider text-orange-800">Product Variations (Size, Color, Weight, Length)</p>
+        <div class="flex items-center gap-1.5">
+          <input id="p-quick-color-input" type="text" placeholder="Quick add color..." class="px-2.5 py-1 rounded-lg border border-orange-200 bg-white text-[11px] w-36 focus:outline-none">
+          <button type="button" id="p-quick-color-btn" class="px-2.5 py-1 rounded-lg bg-orange-600 text-white text-[11px] font-bold cursor-pointer">+ Color</button>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500">Select multiple values (hold Ctrl/Cmd or tap on mobile). Selected Colors unlock per-color photo uploads below!</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+       <label class="block text-xs font-bold">Sizes<select id="p-sizes-select" multiple size="5" class="field mt-1"></select></label>
+       <label class="block text-xs font-bold">Colors<select id="p-colors-select" multiple size="5" class="field mt-1"></select></label>
+       <label class="block text-xs font-bold">Weight / Units<select id="p-weights-select" multiple size="5" class="field mt-1"></select></label>
+       <label class="block text-xs font-bold">Lengths<select id="p-lengths-select" multiple size="5" class="field mt-1"></select></label>
+      </div>
+      <div id="p-custom-attributes" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <input id="p-sizes" type="hidden"><input id="p-colors" type="hidden"><input id="p-weights" type="hidden"><input id="p-lengths" type="hidden">
+    </div>
+
+    <!-- MULTI-IMAGE GENERAL GALLERY -->
+    <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-xs font-extrabold text-slate-900">Product Photos Gallery (Multiple Images Supported)</span>
+          <p class="text-[10px] text-slate-500">Upload multiple images from your device or add URLs. Click "Main" to set the primary cover image.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <label class="block text-[11px] font-bold text-slate-700">Upload Multiple Photos
+          <input id="p-image-file" type="file" accept="image/*" multiple class="field mt-1 text-xs">
+        </label>
+        <div class="block text-[11px] font-bold text-slate-700">Add Image URL
+          <div class="flex gap-1.5 mt-1">
+            <input id="p-image" class="field" placeholder="Paste image URL">
+            <button type="button" id="p-add-url-btn" class="px-3 py-2 rounded-lg bg-slate-800 text-white text-[11px] font-bold shrink-0 cursor-pointer">Add</button>
+          </div>
+        </div>
+      </div>
+      <div id="p-gallery-preview" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+    </div>
+
+    <!-- PER-COLOR VARIATION IMAGE UPLOADER -->
+    <div class="rounded-xl border border-purple-200 bg-purple-50/60 p-3.5 space-y-3">
+      <div>
+        <span class="text-xs font-extrabold text-purple-900">Color-Specific Photos (Variation Preview)</span>
+        <p class="text-[10px] text-slate-600">প্রোডাক্টের প্রতি কালারের জন্য আলাদা ছবি আপলোড করুন। কাস্টমার হোমপেজে ওই কালার সিলেক্ট করলে সাথে সাথে সেই কালারের ছবি শো করবে।</p>
+      </div>
+      <div id="p-color-images-section" class="space-y-2.5"></div>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-3">
+      <label class="block text-xs font-bold">Storefront sections (select multiple)
+        <select id="p-sections" multiple size="4" class="field mt-1"><option value="general">General / All</option><option value="offers">Offers</option></select>
+      </label>
+      <label class="block text-xs font-bold">Assign to events (select multiple)
+        <select id="p-events" multiple size="4" class="field mt-1"></select>
+      </label>
+    </div>
+
+    <label class="block text-xs font-bold">Short description
+      <textarea id="p-desc" class="field mt-1" rows="2"></textarea>
+    </label>
+    <label class="block text-xs font-bold">More product details (shown in Product Details folder tab)
+      <textarea id="p-more-details" class="field mt-1" rows="4" placeholder="Write complete product specifications, materials, care instructions, fit, features and other details..."></textarea>
+    </label>
+    <label class="block text-xs font-bold">Related product keywords (comma separated)
+      <input id="p-related-keywords" class="field mt-1" placeholder="e.g. summer, cotton, casual, t-shirt">
+      <span class="text-[10px] text-slate-500">একই বা মিল থাকা কিওয়ার্ডের প্রোডাক্টগুলো Related Products-এ দেখাবে।</span>
+    </label>
+    <label style="display:none" class="block text-xs font-bold">Product video URL (YouTube link)
+      <input id="p-video-url" disabled type="url" class="field mt-1" placeholder="https://www.youtube.com/watch?v=...">
+      <span class="text-[10px] text-slate-500">এই ভিডিওটি হোমপেজের Product Details → Video ট্যাবে প্লে হবে।</span>
+    </label>
+    <label class="flex items-center gap-2 text-xs font-semibold">
+      <input id="p-active" type="checkbox" checked class="accent-orange-600"> Active — Show on storefront
+    </label>
+    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+      <button type="button" id="cancel-product" class="border border-slate-200 rounded-xl px-4 py-2 text-xs font-bold cursor-pointer">Cancel</button>
+      <button class="bg-orange-600 hover:bg-orange-700 text-white rounded-xl px-5 py-2 text-xs font-bold cursor-pointer">Save product</button>
+    </div>
+  </form>
+</div>
+
+<!-- ================= GUEST ORDER MODAL ================= -->
+<div id="guest-order-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4">
+  <form id="guest-order-form" class="bg-white rounded-2xl p-5 w-full max-w-xl max-h-[90vh] overflow-y-auto space-y-3">
+    <div class="flex justify-between"><h3 class="font-black">Manual / Guest Order</h3><button type="button" id="guest-order-close" class="cursor-pointer">✕</button></div>
+    <div class="grid sm:grid-cols-2 gap-2">
+      <input id="g-name" class="field" required placeholder="Customer name">
+      <input id="g-mobile" class="field" required placeholder="Mobile number">
+      <input id="g-address" class="field sm:col-span-2" placeholder="Address">
+    </div>
+    <div id="guest-order-items" class="space-y-2"></div>
+    <button type="button" id="guest-add-item" class="border rounded-lg px-3 py-2 text-xs font-bold cursor-pointer">＋ Add product</button>
+    <div class="grid sm:grid-cols-3 gap-2">
+      <label class="text-xs">Advance (৳)<input id="g-advance" type="number" min="0" value="0" class="field"></label>
+      <label class="text-xs">Discount (৳)<input id="g-discount" type="number" min="0" value="0" class="field"></label>
+      <label class="text-xs">Delivery (৳)<input id="g-delivery" type="number" min="0" value="0" class="field"></label>
+    </div>
+    <button class="bg-orange-600 text-white rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer">Create order &amp; invoice</button>
+  </form>
+</div>
+
+<!-- ================= INVOICE PREVIEW / PRINT / PDF MODAL (NO POPUP BLOCKER ISSUES) ================= -->
+<div id="invoice-preview-modal" class="fixed inset-0 z-[70] hidden items-start justify-center bg-slate-950/70 p-4 overflow-y-auto">
+  <div class="w-full max-w-[650px] space-y-3 my-4">
+    <div class="invoice-toolbar flex items-center justify-between gap-2 bg-white rounded-xl p-3 shadow-lg">
+      <span class="text-xs font-extrabold text-slate-800">A5 Invoice Preview &amp; Verification QR</span>
+      <div class="flex items-center gap-2">
+        <button type="button" id="inv-print-btn" class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">Print / Save</button>
+        <button type="button" id="inv-pdf-btn" class="px-3.5 py-2 rounded-lg bg-orange-600 text-white text-xs font-bold cursor-pointer">Download PDF (A5)</button>
+        <button type="button" id="inv-close-btn" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+    </div>
+    <div id="invoice-paper-host" class="bg-white rounded-xl shadow-2xl p-6 sm:p-8 border-t-[7px] border-orange-600 text-xs text-slate-800"></div>
+  </div>
+</div>
+
+<!-- ================= CUSTOMER FULL DETAILS & DIRECT MESSAGE MODAL ================= -->
+<div id="customer-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-xs overflow-y-auto">
+  <div class="relative w-full max-w-2xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto">
+    <div class="px-5 py-4 bg-gradient-to-r from-orange-600 via-orange-700 to-amber-800 text-white flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="user-check" class="w-5 h-5 text-orange-100"></i>
+        <h3 id="modal-cust-header" class="text-base font-extrabold tracking-tight">Customer Details &amp; Direct Message</h3>
+      </div>
+      <button type="button" id="close-cust-modal-btn" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="p-5 sm:p-6 max-h-[82vh] overflow-y-auto space-y-5 text-xs">
+      <div id="modal-cust-info-box" class="rounded-2xl bg-orange-50 border border-orange-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+      <form id="modal-direct-msg-form" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+        <h4 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+          <i data-lucide="send" class="w-4 h-4 text-orange-600"></i>
+          <span>Send Direct Message / Notification to This Customer</span>
+        </h4>
+        <input type="hidden" id="modal-target-mobile" />
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Subject / Title *</label>
+          <input type="text" id="modal-msg-title" required placeholder="e.g. Exclusive Offer for You" class="field" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Message *</label>
+          <textarea id="modal-msg-body" rows="3" required placeholder="Type message here..." class="field"></textarea>
+        </div>
+        <button type="submit" class="py-2 px-5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold cursor-pointer">
+          Send Message
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="fixed bottom-4 right-4 z-[95] bg-slate-900 text-white text-xs font-semibold rounded-xl px-4 py-3 shadow-xl hidden"></div>
+
+<script>
+const $=id=>document.getElementById(id),
+      read=(key,fallback)=>{try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw)}catch{return fallback}},
+      write=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val));return true;}catch(e){toast('Storage limit reached! Try fewer or smaller images.');return false;}};
+
+const money=n=>'৳'+Number(n||0).toLocaleString('en-BD');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{ const el=$('toast');if(!el)return;el.textContent=m;el.classList.remove('hidden');clearTimeout(window.__toastT);window.__toastT=setTimeout(()=>el.classList.add('hidden'),3000)};
+
+// ==========================================
+// INLINE ADMIN SESSION & LOGIN / FIRST-TIME SETUP GATE
+// ==========================================
+const roleLabels={update:'Confirm / update orders',cancel:'Cancel orders',add:'Add products',edit:'Modify products',message:'Customer messaging',export:'Export order reports',invoice:'View / download invoices'};
+function staff(){return read('tfw_staff',[])}
+function identity(){const u=read('tfw_admin_session',null)?.username,c=read('tfw_admin_credentials',null);if(!u)return null;if(c&&u===c.username)return {...c,owner:true};return staff().find(x=>x.username===u&&x.active!==false)||null;}
+function can(p){const x=identity();return !!(x&&(x.owner||x.roles?.includes(p)));}
+function allowedTab(t){return !!identity()?.owner||({orders:['update','cancel','export','invoice'],products:['add','edit'],customers:['message'],notifications:['message']}[t]||[]).some(can);}
+function initAdminAuthGate(){const x=identity(),c=read('tfw_admin_credentials',null),gate=$('admin-auth-gate');gate.classList.toggle('hidden',!!x);gate.classList.toggle('flex',!x);$('admin-app-shell').style.visibility=x?'':'hidden';$('admin-name-label').textContent=x?x.name+' · '+(x.owner?'Owner':'Staff'):'';document.querySelectorAll('.navbtn').forEach(b=>b.style.display=allowedTab(b.dataset.tab)?'':'none');$('auth-name-wrap').classList.toggle('hidden',!!c);$('auth-gate-title').textContent=c?'Admin / Staff Sign In':'Create Owner Account';$('auth-submit-btn').textContent=c?'Sign In':'Create Owner Account';$('auth-gate-hint').classList.add('hidden');if(x){refreshAccess();const t=document.querySelector('.panel.active')?.id.slice(4);if(!allowedTab(t))showTab([...document.querySelectorAll('.navbtn')].find(b=>allowedTab(b.dataset.tab))?.dataset.tab||'none');}}
+$('auth-reset-demo-btn').remove();
+$('admin-auth-form').addEventListener('submit',e=>{e.preventDefault();const u=$('auth-username').value.trim(),p=$('auth-password').value;let c=read('tfw_admin_credentials',null);if(!c&&u&&p.length>=6){c={username:u,password:p,name:$('auth-admin-name').value.trim()||'Owner'};if(!write('tfw_admin_credentials',c))return;}const x=[c,...staff()].find(x=>x&&x.username===u&&x.password===p&&x.active!==false);if(!x){$('auth-gate-error').textContent='Invalid credentials or inactive account (new owner password: minimum 6 characters).';$('auth-gate-error').classList.remove('hidden');return;}write('tfw_admin_session',{username:u,loggedInAt:Date.now()});$('auth-password').value='';$('auth-gate-error').classList.add('hidden');initAdminAuthGate();refreshAccess();});
+// ==========================================
+// IMAGE OPTIMIZATION HELPER (PREVENT LOCALSTORAGE QUOTA OVERFLOW)
+// ==========================================
+function compressImageFile(file, maxDim=860, quality=0.78){
+  return new Promise((resolve)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>resolve('');
+    reader.onload=()=>{
+      const raw=String(reader.result||'');
+      if(!file.type.startsWith('image/') || file.type==='image/svg+xml' || raw.length<90000){
+        resolve(raw);return;
+      }
+      const img=new Image();
+      img.onerror=()=>resolve(raw);
+      img.onload=()=>{
+        let {width,height}=img;
+        if(width>maxDim||height>maxDim){
+          const ratio=Math.min(maxDim/width,maxDim/height);
+          width=Math.round(width*ratio);height=Math.round(height*ratio);
+        }
+        const canvas=document.createElement('canvas');
+        canvas.width=width;canvas.height=height;
+        canvas.getContext('2d').drawImage(img,0,0,width,height);
+        resolve(canvas.toDataURL('image/jpeg',quality));
+      };
+      img.src=raw;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function formatDobDisplay(dobIso) {
+  if (!dobIso) return 'Not Provided';
+  const parts = String(dobIso).split('-');
+  if (parts.length !== 3) return dobIso;
+  const [y, m, d] = parts;
+  return `${d} ${MONTH_NAMES[Number(m) - 1] || m}, ${y}`;
+}
+
+// ==========================================
+// DATA INITIALIZATION (SYNCED WITH STOREFRONTS)
+// ==========================================
+let products=read('tfw_admin_products',null);
+if(!Array.isArray(products)){
+ const existingStore=read('tfw_products',null);
+ const defaults=[
+  { id: 1, name: 'Classic Cotton Panjabi', category: 'Men', categoryPath: 'Men', price: 1250, stock: 40, active: true, badge: 'Men', fabric: '100% Premium Combed Cotton, Regular Tailored Fit', sizes: 'M, L, XL, XXL', colors: 'Orange, White, Navy Blue, Olive', weights: '180 GSM, 220 GSM', sections:['general'], eventIds:[], desc: 'Breathable cotton weave with clean placket styling for everyday comfort and festive gatherings.', image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400'><rect width='600' height='400' fill='%23ffedd5'/><text x='300' y='210' text-anchor='middle' font-family='Inter,sans-serif' font-size='22' font-weight='800' fill='%239a3412'>CLASSIC COTTON PANJABI</text></svg>", images: [], colorImages: {}, reviewsList: [] },
+  { id: 2, name: 'Embroidered Festive Kurti', category: 'Women', categoryPath: 'Women', price: 1450, stock: 35, active: true, badge: 'Women', fabric: 'Soft Viscose Georgette with Thread Embroidery', sizes: 'S, M, L, XL', colors: 'Maroon, Mustard, Cream, Teal', weights: '160 GSM, 200 GSM', sections:['general'], eventIds:[], desc: 'Soft drape and delicate neckline embroidery crafted for effortless day-to-evening elegance.', image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400'><rect width='600' height='400' fill='%23fff7ed'/><text x='300' y='210' text-anchor='middle' font-family='Inter,sans-serif' font-size='22' font-weight='800' fill='%239a3412'>EMBROIDERED FESTIVE KURTI</text></svg>", images: [], colorImages: {}, reviewsList: [] },
+  { id: 3, name: 'Kids Comfort Set', category: 'Kids', categoryPath: 'Kids', price: 980, stock: 30, active: true, badge: 'Kids', fabric: '100% Organic Cotton Jersey, Breathable Knit', sizes: '2-3Y, 4-5Y, 6-7Y, 8-9Y', colors: 'Sky Blue, Orange, Mint Green, Yellow', weights: '180 GSM, 200 GSM', sections:['general'], eventIds:[], desc: 'Skin-friendly soft fabric and flexible cut designed for active kids all day long.', image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400'><rect width='600' height='400' fill='%23ffedd5'/><text x='300' y='210' text-anchor='middle' font-family='Inter,sans-serif' font-size='22' font-weight='800' fill='%239a3412'>KIDS COMFORT SET</text></svg>", images: [], colorImages: {}, reviewsList: [] },
+  { id: 4, name: 'Urban Polo Combo', category: 'Offers', categoryPath: 'Offers', price: 1690, stock: 25, active: true, badge: 'Offers • 25% Off', fabric: '220 GSM Cotton Pique (Pack of 2)', sizes: 'M, L, XL, XXL', colors: 'Black & White, Navy & Grey, Maroon & Beige', weights: '220 GSM, 250 GSM', sections:['general','offers'], eventIds:[], desc: 'Special combo bundle featuring two structured pique polos with seasonal offer pricing.', image: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400'><rect width='600' height='400' fill='%23fef3c7'/><text x='300' y='210' text-anchor='middle' font-family='Inter,sans-serif' font-size='22' font-weight='800' fill='%239a3412'>URBAN POLO COMBO</text></svg>", images: [], colorImages: {}, reviewsList: [] }
+ ];
+ products=Array.isArray(existingStore)&&existingStore.length?existingStore:defaults;
+ write('tfw_admin_products',products);
+ write('tfw_products',products);
+} else {
+ write('tfw_products',products);
+}
+
+// Remove the legacy Flash Sale event (including variants saved by older builds).
+// All other user-created events are preserved and managed below.
+const savedEvents=read('tfw_events',[]);
+const flashSaleIds=new Set();
+const cleanedEvents=Array.isArray(savedEvents)?savedEvents.filter(e=>{
+  const isLegacyFlash=String(e?.title||'').trim().toLowerCase()==='flash sale' ||
+    String(e?.id||'').trim().toLowerCase()==='ev-flash-default' ||
+    String(e?.id||'').trim().toLowerCase().includes('flash-sale-default');
+  if(isLegacyFlash && e?.id!=null) flashSaleIds.add(String(e.id));
+  return !isLegacyFlash;
+}):[];
+if(!Array.isArray(savedEvents) || cleanedEvents.length!==savedEvents.length) write('tfw_events',cleanedEvents);
+// Remove links to the deleted Flash Sale from product records as well.
+products.forEach(p=>{
+  if(flashSaleIds.has(String(p.eventId)) || String(p.eventId).toLowerCase()==='ev-flash-default') p.eventId='';
+  if(Array.isArray(p.eventIds)) p.eventIds=p.eventIds.filter(id=>!flashSaleIds.has(String(id)) && String(id).toLowerCase()!=='ev-flash-default');
+});
+write('tfw_admin_products',products);write('tfw_products',products);
+
+let categories=read('tfw_categories',[]);
+if(!Array.isArray(categories)||!categories.length){
+ categories=['Men','Women','Kids','Offers'].map((name,i)=>({id:'CAT-'+(i+1),name,parentId:''}));
+ write('tfw_categories',categories);
+}
+let attributes=read('tfw_attributes',[]);
+if(!Array.isArray(attributes)||!attributes.length){
+ attributes=[
+  {id:'ATTR-size',type:'Size',name:'Clothing sizes',values:['XS','S','M','L','XL','XXL','Free Size']},
+  {id:'ATTR-color',type:'Color',name:'Standard colors',values:['Black','White','Navy Blue','Red','Olive','Beige','Orange','Maroon']},
+  {id:'ATTR-weight',type:'Weight',name:'Weight / fabric units',values:['100g','250g','500g','1kg','180 GSM','220 GSM']}
+ ];
+ write('tfw_attributes',attributes);
+}
+
+let orders=read('tfw_orders',[]), reviews=read('tfw_product_reviews',{});
+
+// Unified Customer Aggregator
+function getAllUnifiedCustomers() {
+  const regUsers = read('tfw_registered_users', []);
+  const activeUser = read('tfw_active_user', null);
+  const preReg = read('tfw_pre_registration_profiles', {});
+  const allOrders = read('tfw_orders', []);
+  const map = new Map();
+
+  Object.values(preReg).forEach(p => { if (p && p.mobile) map.set(String(p.mobile), { ...p }); });
+  allOrders.forEach(o => {
+    const mob = String(o.userMobile || o.mobile || '');
+    if (mob && !map.has(mob)) {
+      map.set(mob, { name: o.customerName || 'Guest Buyer', mobile: mob, email: o.email || '', addressText: o.address || '' });
+    }
+  });
+  regUsers.forEach(u => {
+    if (u && u.mobile) {
+      const prev = map.get(String(u.mobile)) || {};
+      map.set(String(u.mobile), { ...prev, ...u });
+    }
+  });
+  if (activeUser && activeUser.mobile) {
+    const prev = map.get(String(activeUser.mobile)) || {};
+    map.set(String(activeUser.mobile), { ...prev, ...activeUser });
+  }
+
+  return Array.from(map.values()).map(c => {
+    const addr = c.address || {};
+    const formattedAddr = [addr.houseRoad, addr.area, addr.upazila, addr.district, addr.division].filter(Boolean).join(', ') || c.addressText || 'Not provided';
+    const custOrders = allOrders.filter(o => String(o.userMobile || o.mobile || '') === String(c.mobile));
+    return { ...c, formattedAddr, orderCount: custOrders.length };
+  });
+}
+
+function sendAdminNotification(targetMobile, title, message) {
+  const notificationsList = read('tfw_notifications', []);
+  notificationsList.unshift({
+    id: 'N-' + Math.floor(1000 + Math.random() * 9000),
+    title,
+    message,
+    targetMobile,
+    fromAdmin: true,
+    time: new Date().toLocaleString(),
+    timestamp: Date.now(),
+    read: false,
+    readBy: []
+  });
+  write('tfw_notifications', notificationsList);
+  renderOverview();
+  renderNotificationsTab();
+}
+
+function statusOptions(value){
+  return ['Pending','Confirmed','Processing','Shipped','Delivered','Cancelled'].filter(x=>x===value||can(x==='Cancelled'?'cancel':'update')).map(x=>`<option value="${x}" ${x.toLowerCase()===String(value||'Pending').toLowerCase()?'selected':''}>${x}</option>`).join('');
+}
+
+function getPaymentBadgeHtml(method){
+  const m = String(method || 'Cash on Delivery').trim();
+  const lower = m.toLowerCase();
+  if(lower.includes('bkash') && !lower.includes('nagad')) return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-100 text-pink-800 border border-pink-200">bKash</span>`;
+  if(lower.includes('nagad') && !lower.includes('bkash')) return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Nagad</span>`;
+  if(lower.includes('bkash') || lower.includes('nagad')) return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200">${esc(m)}</span>`;
+  return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Cash on Delivery</span>`;
+}
+
+function showTab(tab){
+ if(!allowedTab(tab)&&tab!=="none")return; if(tab==="staff")renderStaff();
+  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id==='tab-'+tab));
+  document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
+  $('page-title').textContent=tab==='events'?'Events & Timers':tab[0].toUpperCase()+tab.slice(1);
+  if(tab==='overview')renderOverview();
+  if(tab==='products')renderProducts();
+  if(tab==='events')renderAdminEvents();
+  if(tab==='banners')loadBannerSettings();
+  if(tab==='payments')loadPaymentConfig();
+  if(tab==='settings')loadStoreSettings();
+  if(tab==='orders')renderOrders();
+  if(tab==='customers')renderCustomers();
+  if(tab==='coupons'){renderCouponCustomers();renderCoupons();}
+  if(tab==='notifications')renderNotificationsTab();
+  if(tab==='reviews')renderReviews();
+}
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+
+// ==========================================
+// EVENTS & DUAL-MODE TIMERS MANAGER
+// ==========================================
+function syncEventTimerVisibility(){
+  const enabled=$('event-timer-enabled')?.checked;
+  const mode=$('event-timer-mode')?.value||'countdown';
+  $('event-timer-fields')?.classList.toggle('opacity-50',!enabled);
+  $('event-end-wrap')?.classList.toggle('hidden',!enabled||mode==='remaining');
+  $('event-remaining-wrap')?.classList.toggle('hidden',!enabled||mode==='countdown');
+}
+$('event-timer-enabled')?.addEventListener('change',syncEventTimerVisibility);
+$('event-timer-mode')?.addEventListener('change',syncEventTimerVisibility);
+syncEventTimerVisibility();
+
+function resetEventForm(){
+  $('event-form').reset();
+  $('event-id').value='';
+  $('event-timer-enabled').checked=true;
+  $('event-active').checked=true;
+  $('event-timer-mode').value='countdown';
+  $('event-rem-days').value=2;$('event-rem-hours').value=12;$('event-rem-mins').value=30;$('event-rem-secs').value=0;
+  $('event-submit').textContent='Add Event';
+  $('event-cancel').classList.add('hidden');
+  syncEventTimerVisibility();
+}
+$('event-cancel')?.addEventListener('click',resetEventForm);
+
+function renderAdminEvents(){
+ const ev=read('tfw_events',[]),box=$('event-list');if(!box)return;
+ box.innerHTML=ev.map(e=>{
+   const isActive=e.active!==false;
+   const modeLabel=e.timerEnabled===false?'Timer Off':(e.timerMode==='remaining'?'Remaining Timer':e.timerMode==='both'?'Countdown + Remaining':'Countdown Timer');
+   return `<div class="border border-slate-200 rounded-xl p-3.5 flex flex-wrap gap-3 items-center justify-between bg-slate-50/50">
+     <div class="min-w-0 flex-1">
+       <div class="flex flex-wrap items-center gap-2">
+         <b class="text-sm text-slate-900">${esc(e.title)}</b>
+         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 uppercase">${esc(e.type||'event')}</span>
+         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${isActive?'Active':'Inactive'}</span>
+         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800">${modeLabel}</span>
+       </div>
+       <p class="text-xs text-slate-500 mt-1">${esc(e.desc||'No description')} ${e.end?'· Ends '+esc(e.end):''}</p>
+     </div>
+     <div class="flex flex-wrap gap-1.5">
+       <button type="button" data-toggle-event="${esc(e.id)}" class="px-3 py-1.5 rounded-lg ${isActive?'bg-slate-200 text-slate-700':'bg-emerald-100 text-emerald-800'} font-bold text-xs cursor-pointer">${isActive?'Deactivate':'Activate'}</button>
+       <button type="button" data-edit-event="${esc(e.id)}" class="px-3 py-1.5 rounded-lg bg-orange-50 text-orange-700 font-bold text-xs cursor-pointer">Edit</button>
+       <button type="button" data-del-event="${esc(e.id)}" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs cursor-pointer">Delete</button>
+     </div>
+   </div>`;
+ }).join('')||'<p class="text-xs text-slate-400">No events created.</p>';
+
+ box.querySelectorAll('[data-toggle-event]').forEach(b=>b.onclick=()=>{
+   const list=read('tfw_events',[]);
+   const item=list.find(x=>String(x.id)===b.dataset.toggleEvent);
+   if(!item)return;
+   item.active=item.active===false;
+   write('tfw_events',list);
+   renderAdminEvents();
+   toast(item.active?'Event activated on storefront':'Event deactivated');
+ });
+
+ box.querySelectorAll('[data-edit-event]').forEach(b=>b.onclick=()=>{
+   const e=ev.find(x=>String(x.id)===b.dataset.editEvent);if(!e)return;
+   $('event-id').value=e.id;
+   $('event-title').value=e.title||'';
+   $('event-type').value=e.type||'event';
+   $('event-desc').value=e.desc||'';
+   $('event-image').value=e.image||'';
+   $('event-image-file').value='';if($('event-icon-file'))$('event-icon-file').value='';if($('event-menu-visible'))$('event-menu-visible').checked=true;
+   $('event-end').value=e.end||'';
+   $('event-category').value=e.category||'';
+   $('event-active').checked=e.active!==false;
+   $('event-timer-enabled').checked=e.timerEnabled!==false;
+   $('event-timer-mode').value=e.timerMode||'countdown';
+   const rem=Math.max(0,Number(e.remainingSeconds||0));
+   $('event-rem-days').value=Math.floor(rem/86400);
+   $('event-rem-hours').value=Math.floor((rem%86400)/3600);
+   $('event-rem-mins').value=Math.floor((rem%3600)/60);
+   $('event-rem-secs').value=rem%60;
+   syncEventTimerVisibility();
+   $('event-submit').textContent='Update Event';
+   $('event-cancel').classList.remove('hidden');
+ });
+
+ box.querySelectorAll('[data-del-event]').forEach(b=>b.onclick=()=>{
+   if(!confirm('Delete this event?'))return;
+   write('tfw_events',read('tfw_events',[]).filter(x=>String(x.id)!==b.dataset.delEvent));
+   products.forEach(p=>{
+     if(String(p.eventId)===b.dataset.delEvent)p.eventId='';
+     if(Array.isArray(p.eventIds))p.eventIds=p.eventIds.filter(eid=>String(eid)!==b.dataset.delEvent);
+   });
+   saveProducts();
+   renderAdminEvents();
+   refreshProductEventPicker();
+   toast('Event deleted');
+ });
+}
+
+$('event-form')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const list=read('tfw_events',[]);
+  const id=$('event-id').value||('EV-'+Date.now());
+  const d=Math.max(0,Number($('event-rem-days').value)||0);
+  const h=Math.max(0,Number($('event-rem-hours').value)||0);
+  const m=Math.max(0,Number($('event-rem-mins').value)||0);
+  const s=Math.max(0,Number($('event-rem-secs').value)||0);
+  const remainingSeconds=d*86400+h*3600+m*60+s;
+
+  let img=$('event-image').value.trim();
+  const file=$('event-image-file')?.files?.[0];
+  if(file){ img=await compressImageFile(file, 1000, 0.8); }
+  let iconImage=list.find(v=>String(v.id)===String(id))?.iconImage||'';const iconFile=$('event-icon-file')?.files?.[0];if(iconFile)iconImage=await compressImageFile(iconFile,400,0.8);
+
+  const obj={
+    id,
+    title:$('event-title').value.trim(),
+    type:$('event-type').value,
+    desc:$('event-desc').value.trim(),
+    image:img,
+    iconImage,menuVisible:$('event-menu-visible')?.checked!==false,
+    end:$('event-end').value,
+    category:$('event-category').value.trim(),
+    timerEnabled:$('event-timer-enabled').checked,
+    timerMode:$('event-timer-mode').value||'countdown',
+    remainingSeconds,
+    remainingStartedAt:Date.now(),
+    active:$('event-active').checked
+  };
+  const i=list.findIndex(v=>String(v.id)===String(id));
+  if(i<0)list.push(obj);else list[i]={...list[i],...obj};
+  write('tfw_events',list);
+  resetEventForm();
+  renderAdminEvents();
+  refreshProductEventPicker();
+  toast(i<0?'Event created & synced!':'Event updated & synced!');
+});
+
+// ==========================================
+// BANNERS, PAYMENTS & STORE SETTINGS
+// ==========================================
+let bannerEditId=null;
+function bannerList(){let list=read('tfw_banners',null);if(!Array.isArray(list)){const old=read('tfw_banner_settings',null);list=old?[{...old,id:'legacy',active:true}]:[];}return list;}
+function bannerExpired(b){return !!b.expiresAt&&Date.parse(b.expiresAt)<=Date.now();}
+function renderBannerLibrary(){const host=$('banner-library');host.replaceChildren();const list=bannerList();if(!list.length)host.textContent='No banners yet. Create your first banner above.';list.forEach(b=>{const row=document.createElement('div');row.className='border rounded-xl p-3 flex flex-wrap items-center gap-3';if(b.image){const im=document.createElement('img');im.src=b.image;im.className='w-24 h-16 object-contain rounded bg-slate-100';row.append(im);}const info=document.createElement('div');info.className='flex-1 min-w-[130px] text-xs';const title=document.createElement('b');title.textContent=b.title||'Untitled banner';const status=document.createElement('p');status.textContent=(bannerExpired(b)?'Expired':b.active===false?'Inactive':'Active')+(b.expiresAt?' · '+new Date(b.expiresAt).toLocaleString():' · No expiry');info.append(title,status);row.append(info);const button=(label,fn)=>{const el=document.createElement('button');el.type='button';el.className='border rounded-lg px-3 py-2 text-xs font-bold hover:bg-orange-50';el.textContent=label;el.onclick=fn;row.append(el);};button('Edit',()=>fillBanner(b));button(b.active===false?'Activate':'Deactivate',()=>{if(b.active===false&&bannerExpired(b)){toast('Extend expiry before activating');return;}if(write('tfw_banners',bannerList().map(x=>x.id===b.id?{...x,active:x.active===false}:x)))renderBannerLibrary();});button('Delete',()=>{if(confirm('Delete this banner?')&&write('tfw_banners',bannerList().filter(x=>x.id!==b.id))){if(bannerEditId===b.id)fillBanner(null);renderBannerLibrary();}});host.append(row);});}
+function fillBanner(b){bannerEditId=b?.id||null;$('banner-form').reset();$('banner-edit-label').textContent=b?'Editing: '+(b.title||'Untitled'):'Creating new banner';for(const [id,key] of [['title','title'],['subtitle','subtitle'],['button-text','buttonText'],['button-url','buttonUrl'],['image','image']])$('banner-'+id).value=b?.[key]||'';$('banner-active').checked=b?.active!==false;$('banner-show-button').checked=b?.showButton!==false;if(b?.expiresAt){const d=new Date(b.expiresAt);$('banner-expiry').value=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}const img=$('banner-preview').querySelector('img');img.src=b?.image||'';$('banner-preview').classList.toggle('hidden',!b?.image);}
+function loadBannerSettings(){fillBanner(null);renderBannerLibrary();}
+$('banner-new').onclick=()=>fillBanner(null);
+$('banner-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=await compressImageFile(f,1200,.82);$('banner-image').value=data;$('banner-preview').querySelector('img').src=data;$('banner-preview').classList.remove('hidden');}catch{toast('Image could not be loaded');}});
+$('banner-form').addEventListener('submit',async e=>{e.preventDefault();try{const expiry=$('banner-expiry').value;const expiresAt=expiry?new Date(expiry).toISOString():'';const f=$('banner-file').files[0];const image=f?await compressImageFile(f,1200,.82):$('banner-image').value.trim();const b={id:bannerEditId||('banner-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)),title:$('banner-title').value.trim(),subtitle:$('banner-subtitle').value,buttonText:$('banner-button-text').value.trim(),buttonUrl:$('banner-button-url').value.trim(),showButton:$('banner-show-button').checked,image,expiresAt,active:$('banner-active').checked};if(!b.title&&!b.image){toast('Enter a title or image');return;}if(bannerExpired(b))b.active=false;const list=bannerList();const i=list.findIndex(x=>x.id===b.id);if(i<0)list.push(b);else list[i]=b;if(write('tfw_banners',list)){fillBanner(null);renderBannerLibrary();toast('Banner saved');}}catch{toast('Unable to save banner');}});
+function expireBanners(){const list=bannerList();if(list.some(b=>b.active!==false&&bannerExpired(b))){if(write('tfw_banners',list.map(b=>bannerExpired(b)?{...b,active:false}:b))&&$('tab-banners').classList.contains('active'))renderBannerLibrary();}}
+setInterval(expireBanners,1000);window.addEventListener('storage',e=>{if(e.key==='tfw_banners'&&$('tab-banners').classList.contains('active'))renderBannerLibrary();});
+
+
+function loadPaymentConfig(){
+  const cfg=read('tfw_payment_config',{});
+  $('pay-bkash-personal').value=cfg['bKash Personal']||'';
+  $('pay-bkash-agent').value=cfg['bKash Agent']||'';
+  $('pay-nagad-personal').value=cfg['Nagad Personal']||'';
+  $('pay-nagad-agent').value=cfg['Nagad Agent']||'';
+  $('pay-rocket-personal').value=cfg['Rocket Personal']||'';
+  $('pay-rocket-agent').value=cfg['Rocket Agent']||'';
+  $('pay-other-mfs').value=cfg['Other MFS']||'';
+  $('pay-bank-transfer').value=cfg['Bank Transfer']||'';
+  document.querySelectorAll('[data-payment-enabled]').forEach(x=>x.checked=cfg.enabledMethods?.[x.dataset.paymentEnabled]===true);
+}
+$('payments-form')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  write('tfw_payment_config',{
+    'bKash Personal':$('pay-bkash-personal').value.trim(),
+    'bKash Agent':$('pay-bkash-agent').value.trim(),
+    'Nagad Personal':$('pay-nagad-personal').value.trim(),
+    'Nagad Agent':$('pay-nagad-agent').value.trim(),
+    'Rocket Personal':$('pay-rocket-personal').value.trim(),
+    'Rocket Agent':$('pay-rocket-agent').value.trim(),
+    'Other MFS':$('pay-other-mfs').value.trim(),
+    'Bank Transfer':$('pay-bank-transfer').value.trim(),
+    enabledMethods:Object.fromEntries([...document.querySelectorAll('[data-payment-enabled]')].map(x=>[x.dataset.paymentEnabled,x.checked]))
+  });
+  toast('Payment instructions saved!');
+});
+
+function loadStoreSettings(){
+  const s=read('tfw_admin_settings',{});
+  $('setting-name').value=s.siteName||'The Fashion Wing';
+  $('setting-announcement').value=s.announcementText||'';
+}
+$('settings-form')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  write('tfw_admin_settings',{
+    siteName:$('setting-name').value.trim()||'The Fashion Wing',
+    announcementText:$('setting-announcement').value.trim()
+  });
+  toast('Store settings saved!');
+});
+
+// ==========================================
+// OVERVIEW & ANALYTICS CHARTS
+// ==========================================
+let dailyLineChart = null, monthlyBarChart = null, monthlyPieChart = null;
+
+function buildAnalyticsData(){
+  const dateMap = new Map(), monthMap = new Map(), now = new Date();
+  for(let i = 6; i >= 0; i--){
+    const d = new Date(now); d.setDate(now.getDate() - i);
+    dateMap.set(d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }), { orderedQty: 0, deliveredQty: 0 });
+  }
+  for(let m = 5; m >= 0; m--){
+    const d = new Date(now.getFullYear(), now.getMonth() - m, 1);
+    monthMap.set(d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), 0);
+  }
+  orders.forEach(o => {
+    const dt = o.timestamp ? new Date(Number(o.timestamp)) : new Date();
+    const validDt = isNaN(dt.getTime()) ? new Date() : dt;
+    const dKey = validDt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    const mKey = validDt.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    const totalQty = (o.items && o.items.length) ? o.items.reduce((acc, it) => acc + Number(it.qty || 1), 0) : 1;
+    const isDelivered = String(o.status || '').toLowerCase() === 'delivered';
+    const isCancelled = ['cancelled', 'canceled'].includes(String(o.status || '').toLowerCase());
+
+    if(!dateMap.has(dKey)) dateMap.set(dKey, { orderedQty: 0, deliveredQty: 0 });
+    const dEntry = dateMap.get(dKey);
+    if(!isCancelled) dEntry.orderedQty += totalQty;
+    if(isDelivered) dEntry.deliveredQty += totalQty;
+
+    if(!monthMap.has(mKey)) monthMap.set(mKey, 0);
+    if(!isCancelled) monthMap.set(mKey, monthMap.get(mKey) + Number(o.totalPayable || o.subtotal || 0));
+  });
+  return {
+    dateLabels: Array.from(dateMap.keys()),
+    orderedSeries: Array.from(dateMap.values()).map(v => v.orderedQty),
+    deliveredSeries: Array.from(dateMap.values()).map(v => v.deliveredQty),
+    monthLabels: Array.from(monthMap.keys()),
+    monthAmounts: Array.from(monthMap.values())
+  };
+}
+
+function renderOverviewCharts(){
+  if(typeof Chart === 'undefined') return;
+  const analytics = buildAnalyticsData();
+
+  const lineCtx = document.getElementById('daily-orders-line-chart');
+  if(lineCtx){
+    if(dailyLineChart) dailyLineChart.destroy();
+    dailyLineChart = new Chart(lineCtx, {
+      type: 'line',
+      data: {
+        labels: analytics.dateLabels,
+        datasets: [
+          { label: 'Products Ordered (Qty)', data: analytics.orderedSeries, borderColor: '#ea580c', backgroundColor: 'rgba(234, 88, 12, 0.14)', borderWidth: 2.5, pointRadius: 4, tension: 0.35, fill: true },
+          { label: 'Products Delivered (Qty)', data: analytics.deliveredSeries, borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.12)', borderWidth: 2.5, pointRadius: 4, tension: 0.35, fill: true }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } } }, scales: { y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 } }, grid: { color: '#f1f5f9' } }, x: { ticks: { font: { size: 11 } }, grid: { display: false } } } }
+    });
+  }
+
+  const barCtx = document.getElementById('monthly-amount-chart');
+  if(barCtx){
+    if(monthlyBarChart) monthlyBarChart.destroy();
+    monthlyBarChart = new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: analytics.monthLabels,
+        datasets: [{ label: 'Order Amount (৳)', data: analytics.monthAmounts, backgroundColor: ['#f97316', '#ea580c', '#d97706', '#059669', '#0284c7', '#7c3aed'], borderRadius: 8, maxBarThickness: 38 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } } }, scales: { y: { beginAtZero: true, ticks: { font: { size: 11 }, callback: val => '৳' + Number(val).toLocaleString('en-BD') }, grid: { color: '#f1f5f9' } }, x: { ticks: { font: { size: 11 } }, grid: { display: false } } } }
+    });
+  }
+
+  const pieCtx = document.getElementById('monthly-sales-pie-chart');
+  const totalSalesSum = analytics.monthAmounts.reduce((a, b) => a + b, 0);
+  if($('total-sale-summary-badge')) $('total-sale-summary-badge').textContent = `Total Sales: ${money(totalSalesSum)}`;
+
+  const pieColors = ['#ea580c', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+  const hasAnySales = totalSalesSum > 0;
+  if(pieCtx){
+    if(monthlyPieChart) monthlyPieChart.destroy();
+    monthlyPieChart = new Chart(pieCtx, {
+      type: 'pie',
+      data: {
+        labels: hasAnySales ? analytics.monthLabels : ['No Sales Recorded Yet'],
+        datasets: [{ data: hasAnySales ? analytics.monthAmounts : [1], backgroundColor: hasAnySales ? pieColors.slice(0, analytics.monthLabels.length) : ['#e2e8f0'], borderColor: '#ffffff', borderWidth: 2 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11, weight: '600' } } } } }
+    });
+  }
+
+  if($('monthly-sales-legend-table')){
+    $('monthly-sales-legend-table').innerHTML = `
+      <div class="rounded-xl border border-slate-200 overflow-hidden">
+        <div class="grid grid-cols-3 bg-slate-100 px-3.5 py-2 font-bold text-slate-700 text-[11px] uppercase tracking-wider">
+          <span>Month</span><span class="text-right">Order / Sale Amount</span><span class="text-right">Share (%)</span>
+        </div>
+        <div class="divide-y divide-slate-100">
+          ${analytics.monthLabels.map((mLabel, idx) => {
+            const amt = analytics.monthAmounts[idx] || 0;
+            const pct = totalSalesSum > 0 ? ((amt / totalSalesSum) * 100).toFixed(1) : '0.0';
+            return `<div class="grid grid-cols-3 items-center px-3.5 py-2.5 text-xs">
+              <span class="flex items-center gap-2 font-semibold text-slate-800"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${pieColors[idx % pieColors.length]}"></span>${esc(mLabel)}</span>
+              <span class="text-right font-extrabold text-slate-900 tabular-nums">${money(amt)}</span>
+              <span class="text-right font-semibold text-slate-500 tabular-nums">${pct}%</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+}
+
+function renderOverview(){
+  orders = read('tfw_orders', []);
+  const allCust = getAllUnifiedCustomers();
+  const revenue = orders.filter(o => !['cancelled','canceled'].includes(String(o.status||'').toLowerCase())).reduce((sum, o) => sum + Number(o.totalPayable || 0), 0);
+
+  $('stat-products').textContent=products.filter(p=>p.active!==false).length;
+  $('stat-orders').textContent=orders.length;
+  $('stat-active').textContent=orders.filter(o=>!['delivered','cancelled','canceled'].includes(String(o.status||'').toLowerCase())).length;
+  $('stat-revenue').textContent=money(revenue);
+  $('stat-customers').textContent=allCust.length;
+
+  const recentSorted = orders.slice().sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)).slice(0,6);
+  if(!recentSorted.length){
+    $('recent-orders').innerHTML='<p class="text-xs text-slate-400 py-3">No orders yet.</p>';
+  } else {
+    $('recent-orders').innerHTML = `
+      <div class="min-w-[540px] rounded-xl border border-slate-200/80 overflow-hidden">
+        <div class="grid grid-cols-[1.1fr_1.5fr_1.1fr_1fr_0.9fr] items-center bg-slate-100/90 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+          <span>Order ID</span><span>Customer</span><span>Payment</span><span class="text-right">Amount</span><span class="text-right">Status</span>
+        </div>
+        <div class="divide-y divide-slate-100 bg-white">
+          ${recentSorted.map(o=>`
+            <div class="grid grid-cols-[1.1fr_1.5fr_1.1fr_1fr_0.9fr] items-center px-4 py-2.5 text-xs hover:bg-orange-50/40 transition-colors">
+              <span class="font-extrabold text-slate-900 truncate pr-2">${esc(o.orderId)}</span>
+              <span class="text-slate-700 font-medium truncate pr-2">${esc(o.customerName)}</span>
+              <span class="pr-2">${getPaymentBadgeHtml(o.paymentMethod)}</span>
+              <span class="text-right font-extrabold text-slate-900 tabular-nums">${money(o.totalPayable)}</span>
+              <span class="text-right"><span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800">${esc(o.status||'Pending')}</span></span>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }
+  renderOverviewCharts();
+}
+
+// ==========================================
+// CATEGORIES, ATTRIBUTES & MULTI-IMAGE PRODUCTS MANAGEMENT
+// ==========================================
+function categoryPath(id){
+ const item=categories.find(c=>String(c.id)===String(id));
+ if(!item)return String(id||'');
+ return item.parentId ? `${categoryPath(item.parentId)} / ${item.name}` : item.name;
+}
+function renderCategoryManager(){
+ const select=$('category-parent'), productSelect=$('p-category');
+ if(select)select.innerHTML='<option value="">Main category (no parent)</option>'+categories.map(c=>`<option value="${esc(c.id)}">${esc(categoryPath(c.id))}</option>`).join('');
+ if(productSelect){
+  const old=productSelect.value;
+  productSelect.innerHTML='<option value="">Choose category</option>'+categories.map(c=>`<option value="${esc(c.id)}">${esc(categoryPath(c.id))}</option>`).join('');
+  if(categories.some(c=>String(c.id)===String(old)))productSelect.value=old;
+ }
+ const children=(parent,depth=0)=>categories.filter(c=>String(c.parentId||'')===String(parent||'')).map(c=>`
+  <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2" style="margin-left:${depth*14}px">
+   <span>${'└ '.repeat(depth)}${c.icon?`<img src="${esc(c.icon)}" class="w-6 h-6 rounded object-cover inline-block mr-2">`:''}<b>${esc(c.name)}</b> <span class="text-slate-400">(${esc(categoryPath(c.id))})</span></span>
+   <button type="button" data-category-delete="${esc(c.id)}" class="text-rose-600 font-bold cursor-pointer">Delete</button>
+  </div>${children(c.id,depth+1)}`).join('');
+ $('category-tree').innerHTML=children('')||'<p class="text-slate-400">No categories yet.</p>';
+ $('category-tree').querySelectorAll('[data-category-delete]').forEach(b=>b.onclick=()=>{
+  const id=b.dataset.categoryDelete;
+  const descendants=[];const collect=x=>categories.filter(c=>String(c.parentId)===String(x)).forEach(c=>{descendants.push(c.id);collect(c.id)});collect(id);
+  if(!confirm(`Delete this category and ${descendants.length} child category(s)?`))return;
+  const remove=new Set([id,...descendants].map(String));categories=categories.filter(c=>!remove.has(String(c.id)));
+  write('tfw_categories',categories);renderCategoryManager();renderProducts();
+ });
+}
+function renderAttributeManager(){
+ $('attribute-list').innerHTML=attributes.map(a=>`<div class="rounded-lg border border-slate-100 p-2 flex items-start justify-between gap-2"><div><b>${esc(a.type)} · ${esc(a.name)}</b><p class="text-slate-500">${(a.values||[]).map(esc).join(', ')}</p></div><button type="button" data-attr-delete="${esc(a.id)}" class="text-rose-600 font-bold cursor-pointer">Delete</button></div>`).join('')||'<p class="text-slate-400">No attributes created.</p>';
+ $('attribute-list').querySelectorAll('[data-attr-delete]').forEach(b=>b.onclick=()=>{attributes=attributes.filter(a=>String(a.id)!==b.dataset.attrDelete);write('tfw_attributes',attributes);renderAttributeManager();renderProductAttributePickers();});
+}
+function renderProductAttributePickers(selected={}){
+ const byType=type=>attributes.filter(a=>String(a.type).toLowerCase()===type.toLowerCase()).flatMap(a=>a.values||[]);
+ [['p-sizes-select','Size',selected.sizes],['p-colors-select','Color',selected.colors],['p-weights-select','Weight',selected.weights],['p-lengths-select','Length',selected.lengths]].forEach(([id,type,chosen])=>{
+  const el=$(id), vals=byType(type); const fallback=type==='Size'?['S','M','L','XL','XXL']:type==='Color'?['Black','White','Navy Blue','Red','Orange']:type==='Weight'?['180 GSM','220 GSM']:['Short','Regular','Long'];
+  const all=[...new Set([...vals,...(chosen||[]),...(vals.length?[]:fallback)])];
+  el.innerHTML=all.map(v=>`<option value="${esc(v)}" ${(chosen||[]).includes(v)?'selected':''}>${esc(v)}</option>`).join('');
+ });
+ const custom=attributes.filter(a=>!['size','color','weight','length'].includes(String(a.type).toLowerCase()));
+ $('p-custom-attributes').innerHTML=custom.map(a=>`<label class="block text-xs font-bold">${esc(a.name)}<select multiple size="3" data-product-attribute="${esc(a.id)}" class="field mt-1">${(a.values||[]).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select></label>`).join('');
+}
+$('category-form').onsubmit=async e=>{
+ e.preventDefault();const name=$('category-name').value.trim(),parentId=$('category-parent').value;
+ if(!name)return;
+ if(categories.some(c=>c.name.toLowerCase()===name.toLowerCase()&&String(c.parentId||'')===String(parentId||''))){toast('This category already exists under this parent.');return;}
+ const file=$('category-icon')?.files?.[0];
+ const icon=file?await compressImageFile(file,240,0.8):'';
+ categories.push({id:'CAT-'+Date.now(),name,parentId,icon,description:$('category-description')?.value.trim()||''});
+ write('tfw_categories',categories);$('category-form').reset();renderCategoryManager();renderProducts();toast('Category created.');
+};
+$('attribute-form').onsubmit=e=>{
+ e.preventDefault();const type=$('attribute-type').value.trim(),name=$('attribute-name').value.trim(),values=$('attribute-values').value.split(',').map(x=>x.trim()).filter(Boolean);
+ if(!values.length)return;
+ attributes.push({id:'ATTR-'+Date.now(),type,name,values:[...new Set(values)]});write('tfw_attributes',attributes);$('attribute-form').reset();renderAttributeManager();renderProductAttributePickers();toast('Attribute created.');
+};
+
+// State for Product Modal Images & Color-Specific Images
+let modalGalleryImages=[];
+let modalColorImages={};
+
+function renderModalGallery(){
+  const host=$('p-gallery-preview');
+  if(!host)return;
+  if(!modalGalleryImages.length){
+    host.innerHTML='<p class="col-span-full text-[11px] text-slate-400 py-2">No product photos added yet. Upload files or add image URLs above.</p>';
+    return;
+  }
+  host.innerHTML=modalGalleryImages.map((src,idx)=>`
+    <div class="relative rounded-xl border ${idx===0?'border-orange-500 ring-2 ring-orange-200':'border-slate-200'} bg-white overflow-hidden">
+      <img src="${esc(src)}" class="w-full h-20 object-cover" alt="Photo ${idx+1}">
+      <div class="flex items-center justify-between gap-1 p-1 bg-slate-50 border-t border-slate-100">
+        ${idx===0?'<span class="text-[9px] font-extrabold text-orange-700 px-1">MAIN</span>':`<button type="button" data-set-main-img="${idx}" class="text-[9px] font-bold text-slate-700 hover:text-orange-700 px-1 cursor-pointer">Set Main</button>`}
+        <button type="button" data-del-gallery-img="${idx}" class="text-[9px] font-bold text-rose-600 px-1 cursor-pointer">Remove</button>
+      </div>
+    </div>`).join('');
+  host.querySelectorAll('[data-set-main-img]').forEach(b=>b.onclick=()=>{
+    const idx=Number(b.dataset.setMainImg);
+    const chosen=modalGalleryImages.splice(idx,1)[0];
+    if(chosen)modalGalleryImages.unshift(chosen);
+    renderModalGallery();
+  });
+  host.querySelectorAll('[data-del-gallery-img]').forEach(b=>b.onclick=()=>{
+    modalGalleryImages.splice(Number(b.dataset.delGalleryImg),1);
+    renderModalGallery();
+  });
+}
+
+function renderColorImageUploaders(){
+  const host=$('p-color-images-section');
+  if(!host)return;
+  const chosenColors=Array.from($('p-colors-select').selectedOptions).map(o=>o.value).filter(Boolean);
+  if(!chosenColors.length){
+    host.innerHTML='<p class="text-[11px] text-slate-500">Select one or more Colors above (e.g. Black, Navy Blue, Red) to upload color-specific photos.</p>';
+    return;
+  }
+  host.innerHTML=chosenColors.map(col=>{
+    const imgs=Array.isArray(modalColorImages[col])?modalColorImages[col]:[];
+    return `
+      <div class="rounded-xl border border-purple-200/80 bg-white p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+            <span class="w-3 h-3 rounded-full border border-slate-300" style="background:${esc(col.toLowerCase())}"></span>
+            Color: ${esc(col)} <span class="text-[10px] font-semibold text-purple-700">(${imgs.length} photo${imgs.length===1?'':'s'})</span>
+          </span>
+          <label class="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-bold cursor-pointer">
+            + Upload for ${esc(col)}
+            <input type="file" accept="image/*" multiple data-color-upload="${esc(col)}" class="hidden">
+          </label>
+        </div>
+        <div class="flex gap-1.5">
+          <input type="text" data-color-url-input="${esc(col)}" placeholder="Or paste ${esc(col)} photo URL..." class="field !py-1.5 text-xs">
+          <button type="button" data-color-url-add="${esc(col)}" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold cursor-pointer shrink-0">Add URL</button>
+        </div>
+        ${imgs.length?`<div class="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">${imgs.map((src,idx)=>`
+          <div class="relative rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="${esc(src)}" class="w-full h-14 object-cover">
+            <button type="button" data-del-color-img="${esc(col)}:::${idx}" class="w-full py-0.5 text-[9px] font-bold text-rose-600 bg-white/95 border-t border-slate-100 cursor-pointer">Delete</button>
+          </div>`).join('')}</div>`:''}
+      </div>`;
+  }).join('');
+
+  host.querySelectorAll('[data-color-upload]').forEach(inp=>{
+    inp.onchange=async()=>{
+      const col=inp.dataset.colorUpload;
+      const files=Array.from(inp.files||[]);
+      if(!files.length)return;
+      if(!Array.isArray(modalColorImages[col]))modalColorImages[col]=[];
+      for(const f of files){
+        const data=await compressImageFile(f,860,0.78);
+        if(data)modalColorImages[col].push(data);
+      }
+      renderColorImageUploaders();
+    };
+  });
+  host.querySelectorAll('[data-color-url-add]').forEach(btn=>{
+    btn.onclick=()=>{
+      const col=btn.dataset.colorUrlAdd;
+      const inp=host.querySelector(`[data-color-url-input="${CSS.escape(col)}"]`);
+      const url=inp?.value.trim();
+      if(!url)return;
+      if(!Array.isArray(modalColorImages[col]))modalColorImages[col]=[];
+      modalColorImages[col].push(url);
+      renderColorImageUploaders();
+    };
+  });
+  host.querySelectorAll('[data-del-color-img]').forEach(btn=>{
+    btn.onclick=()=>{
+      const [col,idxStr]=btn.dataset.delColorImg.split(':::');
+      if(Array.isArray(modalColorImages[col])){
+        modalColorImages[col].splice(Number(idxStr),1);
+        if(!modalColorImages[col].length)delete modalColorImages[col];
+      }
+      renderColorImageUploaders();
+    };
+  });
+}
+
+$('p-colors-select')?.addEventListener('change',renderColorImageUploaders);
+$('p-quick-color-btn')?.addEventListener('click',()=>{
+  const val=$('p-quick-color-input').value.trim();
+  if(!val)return;
+  const sel=$('p-colors-select');
+  let opt=Array.from(sel.options).find(o=>o.value.toLowerCase()===val.toLowerCase());
+  if(!opt){
+    opt=new Option(val,val,true,true);
+    sel.add(opt);
+  } else {
+    opt.selected=true;
+  }
+  $('p-quick-color-input').value='';
+  renderColorImageUploaders();
+});
+$('p-image-file')?.addEventListener('change',async e=>{
+  const files=Array.from(e.target.files||[]);
+  for(const f of files){
+    const data=await compressImageFile(f,860,0.78);
+    if(data)modalGalleryImages.push(data);
+  }
+  e.target.value='';
+  renderModalGallery();
+});
+$('p-add-url-btn')?.addEventListener('click',()=>{
+  const url=$('p-image').value.trim();
+  if(!url)return;
+  modalGalleryImages.push(url);
+  $('p-image').value='';
+  renderModalGallery();
+});
+
+function productBarcodeValue(p){return `TFW|${p.barcodeId||('TFW-P-'+p.id)}|${String(p.name||'').trim()}|BDT:${Number(p.price||0).toFixed(2)}`;}
+function renderProducts(){
+  let barcodeChanged=false;products.forEach(p=>{if(!p.barcodeId){p.barcodeId='TFW-P-'+p.id+'-'+Math.random().toString(36).slice(2,7).toUpperCase();barcodeChanged=true;}});if(barcodeChanged)saveProducts();
+  const filter=$('product-category-filter'), statusFilter=$('product-status-filter');
+  if(filter){const prev=filter.value;filter.innerHTML='<option value="">All categories</option>'+categories.map(c=>`<option value="${esc(c.id)}">${esc(categoryPath(c.id))}</option>`).join('');filter.value=prev;filter.onchange=()=>renderProducts();}
+  if(statusFilter)statusFilter.onchange=()=>renderProducts();
+  const chosen=filter?.value||'', st=statusFilter?.value||'';
+  const shown=products.filter(p=>{
+    const catMatch=!chosen||String(p.categoryId||'')===chosen||String(p.category||'')===chosen||String(p.categoryPath||'')===categoryPath(chosen);
+    const stMatch=!st||(st==='active'?p.active!==false:p.active===false);
+    return catMatch&&stMatch;
+  });
+  $('products-table').innerHTML=shown.map(p=>{
+    const isActive=p.active!==false;
+    const totalGallery=(Array.isArray(p.images)&&p.images.length)?p.images.length:(p.image?1:0);
+    const colorPhotoCount=Object.values(p.colorImages||{}).reduce((s,arr)=>s+(Array.isArray(arr)?arr.length:0),0);
+    return `
+    <article class="bg-white border border-slate-200/80 rounded-2xl p-3.5 flex flex-col sm:flex-row gap-3 sm:items-center justify-between shadow-2xs">
+      <div class="flex gap-3 items-center min-w-0 flex-1">
+        <img src="${esc(p.image||p.images?.[0]||'')}" class="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0" onerror="this.style.display='none'">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <b class="text-sm text-slate-900">${esc(p.name)}</b>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800">${esc(p.categoryPath || categoryPath(p.category))}</span>
+            <span class="text-xs font-extrabold text-slate-800 tabular-nums">${money(p.price)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${isActive?'Active':'Inactive'}</span>
+            <span class="text-[11px] font-bold text-slate-600">Stock: ${p.stock===undefined?"0":Number(p.stock)}</span>
+          </div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 mt-1">
+            <span><strong class="text-slate-700">Sizes:</strong> ${esc(p.sizes || 'Standard')}</span>
+            <span><strong class="text-slate-700">Colors:</strong> ${esc(p.colors || 'Standard')}</span>
+            <span><strong class="text-slate-700">Weights:</strong> ${esc(p.weights || 'Standard')}</span>
+            <span><strong class="text-purple-700">Photos:</strong> ${totalGallery} main · ${colorPhotoCount} color-tagged</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 shrink-0 self-end sm:self-center">
+        <button data-toggle-product="${p.id}" class="px-3 py-1.5 rounded-lg ${isActive?'bg-slate-100 hover:bg-slate-200 text-slate-700':'bg-emerald-100 hover:bg-emerald-200 text-emerald-800'} text-xs font-bold cursor-pointer">${isActive?'Deactivate':'Activate'}</button>
+        <button data-download-barcode="${p.id}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">Barcode</button>
+        <button data-edit="${p.id}" class="px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-xs font-bold text-orange-700 cursor-pointer">Edit</button>
+        <button data-delete="${p.id}" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600 cursor-pointer">Delete</button>
+      </div>
+    </article>`;
+  }).join('')||'<p class="text-sm text-slate-400">No products found.</p>';
+
+  $('products-table').querySelectorAll('[data-toggle-product]').forEach(b=>b.onclick=()=>{
+    const prod=products.find(p=>p.id===Number(b.dataset.toggleProduct));
+    if(!prod)return;
+    prod.active=prod.active===false;
+    saveProducts();renderProducts();
+  });
+  $('products-table').querySelectorAll('[data-download-barcode]').forEach(b=>b.onclick=()=>downloadProductBarcode(products.find(p=>p.id===Number(b.dataset.downloadBarcode))));
+  $('products-table').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editProduct(Number(b.dataset.edit)));
+  $('products-table').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{
+    if(confirm('Delete this product permanently from Admin & Storefront?')){
+      products=products.filter(p=>p.id!==Number(b.dataset.delete));
+      saveProducts(); renderProducts();
+    }
+  });
+}
+
+function downloadProductBarcode(p){if(!p)return;const value=productBarcodeValue(p),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');try{JsBarcode(svg,value,{format:'CODE128',displayValue:true,fontSize:13,height:58,margin:8,width:2,lineColor:'#111827'});const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(p.name||'product').replace(/[^a-z0-9-_]/gi,'_')+'-barcode.svg';a.click();URL.revokeObjectURL(url);}catch(e){toast('Barcode could not be generated');}}
+function exportProductsExcel(){if(!window.XLSX){toast('Excel library unavailable');return;}const rows=products.map(p=>({Name:p.name,Category:p.categoryPath||p.category,Price:p.price,Stock:p.stock,Status:p.active===false?'Inactive':'Active',Colors:p.colors,Sizes:p.sizes,Weights:p.weights,Barcode:p.barcodeId,BarcodeValue:productBarcodeValue(p)}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Products');XLSX.writeFile(wb,'The-Fashion-Wing-Products.xlsx');}
+async function exportProductsPdf(){if(!window.jspdf?.jsPDF){toast('PDF library unavailable');return;}const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});doc.setFontSize(16);doc.text('The Fashion Wing - Product Catalogue',12,14);let y=23;for(let i=0;i<products.length;i++){const p=products[i];if(y>260){doc.addPage();y=15;}doc.setFontSize(10);doc.text(`${i+1}. ${String(p.name||'').slice(0,55)} | ${money(p.price)} | ${String(p.categoryPath||p.category||'').slice(0,35)}`,12,y);doc.setFontSize(8);doc.text(`Color: ${p.colors||'-'} | Size: ${p.sizes||'-'} | Weight: ${p.weights||'-'} | Stock: ${p.stock??0}`,12,y+5);try{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');JsBarcode(svg,productBarcodeValue(p),{format:'CODE128',displayValue:true,fontSize:9,height:28,margin:2,width:1.1});const xml=new XMLSerializer().serializeToString(svg),url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'}));const data=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=img.width*2;c.height=img.height*2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);resolve(c.toDataURL('image/png'));};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('barcode'));};img.src=url;});doc.addImage(data,'PNG',12,y+7,75,13);}catch(e){doc.setFontSize(8);doc.text('Barcode unavailable',12,y+12);}y+=27;}doc.save('The-Fashion-Wing-Products-Barcodes.pdf');}
+$('export-products-excel')?.addEventListener('click',exportProductsExcel);$('export-products-pdf')?.addEventListener('click',exportProductsPdf);
+function refreshProductEventPicker(selected=[]){const el=$('p-events');if(!el)return;const ev=read('tfw_events',[]);el.innerHTML=ev.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('');const ids=Array.isArray(selected)?selected:(selected?[selected]:[]);Array.from(el.options).forEach(o=>o.selected=ids.map(String).includes(String(o.value)));}
+
+let stockDraft=[];
+function variantStockEditor(){const host=$('p-variant-stocks'); const keys=['size','color','weight','length']; const ids=['sizes','colors','weights','lengths']; const old=[...host.querySelectorAll('input')].map(i=>({...JSON.parse(i.dataset.row),stock:Number(i.value)})); if(old.length)stockDraft=old; let rows=[{}]; ids.forEach((k,j)=>{const vals=[...$('p-'+k+'-select').selectedOptions].map(o=>o.value);if(vals.length)rows=rows.flatMap(r=>vals.map(v=>({...r,[keys[j]]:v})));});host.replaceChildren();if(!Object.keys(rows[0]).length)return; const title=document.createElement('b');title.textContent='Individual variation stock';host.append(title);rows.forEach(r=>{const label=document.createElement('label');label.className='flex items-center gap-3';label.textContent=Object.values(r).join(' / ');const i=document.createElement('input');i.type='number';i.min=0;i.step=1;i.required=true;i.className='field';i.dataset.row=JSON.stringify(r);i.value=stockDraft.find(x=>keys.every(k=>(x[k]||'')===(r[k]||'')))?.stock??0;label.append(i);host.append(label);});}
+$('product-form').addEventListener('change',e=>{if(/^p-(sizes|colors|weights|lengths)-select$/.test(e.target.id))variantStockEditor();});
+function editProduct(id){
+ const p=products.find(x=>x.id===id);
+ refreshProductEventPicker(p?.eventIds|| (p?.eventId?[p.eventId]:[]));
+ $('product-modal-title').textContent=p?'Edit product':'Add product';
+ $('p-id').value=p?.id??'';$('p-name').value=p?.name??'';
+ $('p-category').value=p?.categoryId??categories.find(c=>categoryPath(c.id)===p?.categoryPath||categoryPath(c.id)===p?.category)?.id??'';
+ $('p-price').value=p?.price??'';$('p-stock').value=p?.stock??20;$('p-advance-percent').value=p?.advancePercent??0;
+ $('p-image').value='';$('p-image-file').value='';
+ modalGalleryImages=Array.isArray(p?.images)&&p.images.length?[...p.images]:(p?.image?[p.image]:[]);
+ modalColorImages={};
+ if(p?.colorImages&&typeof p.colorImages==='object'){
+   Object.entries(p.colorImages).forEach(([k,v])=>{modalColorImages[k]=Array.isArray(v)?[...v]:(v?[String(v)]:[]);});
+ }
+ Array.from($('p-sections').options).forEach(o=>o.selected=(p?.sections||['general']).includes(o.value));
+ $('p-desc').value=p?.desc??'';$('p-more-details').value=p?.moreDetails??p?.longDescription??'';$('p-video-url').value=p?.videoUrl??p?.video??'';$('p-fabric').value=p?.fabric??'';
+ renderProductAttributePickers({
+  sizes:String(p?.sizes||'').split(',').map(x=>x.trim()).filter(x=>x&&x.toLowerCase()!=='standard'),
+  colors:String(p?.colors||'').split(',').map(x=>x.trim()).filter(x=>x&&x.toLowerCase()!=='standard'),
+  weights:String(p?.weights||'').split(',').map(x=>x.trim()).filter(x=>x&&x.toLowerCase()!=='standard'),
+  lengths:String(p?.lengths||'').split(',').map(x=>x.trim()).filter(x=>x&&x.toLowerCase()!=='standard')
+ });
+ $('p-related-keywords').value=Array.isArray(p?.relatedKeywords)?p.relatedKeywords.join(', '):(p?.relatedKeywords||'');
+ renderModalGallery();
+ renderColorImageUploaders();
+ $('p-previous').value=p?.previousPrice||'';$('p-discount-mode').value=p?.discountMode||'fixed';$('p-advance-mode').value=p?.advanceMode||'percent';$('p-advance-percent').value=p?.advanceMode==='fixed'?p.advanceFixed||0:p?.advancePercent||0;stockDraft=p?.variants||[];$('p-variant-stocks').replaceChildren();variantStockEditor();
+ $('p-active').checked=p?.active!==false;
+ $('product-modal').classList.remove('hidden');$('product-modal').classList.add('flex');
+}
+function closeProduct(){ $('product-modal').classList.add('hidden'); $('product-modal').classList.remove('flex'); }
+function saveProducts(){ write('tfw_admin_products',products); write('tfw_products',products); toast('Product catalogue saved & synced!'); renderOverview(); }
+$('add-product').onclick=()=>{renderCategoryManager();renderProductAttributePickers();refreshProductEventPicker([]);editProduct(null)};
+$('close-product').onclick=closeProduct;$('cancel-product').onclick=closeProduct;
+
+$('product-form').onsubmit=e=>{
+ e.preventDefault();
+ const id=$('p-id').value?Number($('p-id').value):Math.max(0,...products.map(p=>Number(p.id)||0))+1;
+ const prior=products.find(p=>p.id===id)||{};
+ const picked=selId=>Array.from($(selId).selectedOptions).map(o=>o.value);
+ const categoryId=$('p-category').value;
+ const customAttributes={};
+ $('p-custom-attributes').querySelectorAll('[data-product-attribute]').forEach(el=>customAttributes[el.dataset.productAttribute]=Array.from(el.selectedOptions).map(o=>o.value));
+ const sizes=picked('p-sizes-select'),colors=picked('p-colors-select'),weights=picked('p-weights-select'),lengths=picked('p-lengths-select');
+
+ const pendingUrl=$('p-image').value.trim();
+ if(pendingUrl && !modalGalleryImages.includes(pendingUrl)) modalGalleryImages.push(pendingUrl);
+
+ // Keep only colorImages matching selected colors (or if user uploaded them)
+ const cleanColorImages={};
+ colors.forEach(c=>{
+   if(Array.isArray(modalColorImages[c]) && modalColorImages[c].length){
+     cleanColorImages[c]=[...modalColorImages[c]];
+   }
+ });
+
+ const primaryImg=modalGalleryImages[0]||Object.values(cleanColorImages)[0]?.[0]||prior.image||'';
+ const variants=[...$('p-variant-stocks').querySelectorAll('input')].map(i=>({...JSON.parse(i.dataset.row),stock:Number(i.value)}));
+ const current=Number($('p-price').value), previous=Number($('p-previous').value), advance=Number($('p-advance-percent').value)||0, mode=$('p-advance-mode').value;
+ if((previous&&previous<current)||advance>(mode==='percent'?100:current)){toast('Check previous price and advance value');return;}
+ const p={
+   ...prior, previousPrice:previous,discountMode:$('p-discount-mode').value,advanceMode:mode,advanceFixed:mode==='fixed'?advance:0,variants,
+   id,
+   barcodeId:prior.barcodeId||('TFW-P-'+id+'-'+Math.random().toString(36).slice(2,7).toUpperCase()),
+   name:$('p-name').value.trim(),
+   eventIds:Array.from($('p-events').selectedOptions).map(o=>o.value),
+   eventId:Array.from($('p-events').selectedOptions).map(o=>o.value)[0]||'',
+   sections:Array.from($('p-sections').selectedOptions).map(o=>o.value),
+   category:categoryPath(categoryId)||prior.category||'Men',
+   categoryId:categoryId||prior.categoryId||'',
+   categoryPath:categoryPath(categoryId)||prior.categoryPath||'Men',
+   price:Number($('p-price').value),
+   advancePercent:mode==='percent'?advance:0,
+   stock:variants.length?variants.reduce((s,r)=>s+r.stock,0):Math.max(0,Number($('p-stock').value)||0),
+   badge:categoryPath(categoryId)||prior.badge||'Men',
+   image:primaryImg,
+   images:[...modalGalleryImages],
+   colorImages:cleanColorImages,
+   desc:$('p-desc').value.trim(),
+   moreDetails:$('p-more-details').value.trim(),
+   videoUrl:'',
+   relatedKeywords:$('p-related-keywords').value.split(',').map(x=>x.trim()).filter(Boolean),
+   fabric:$('p-fabric').value.trim(),
+   sizes:sizes.join(', '),
+   colors:colors.join(', '),
+   weights:weights.join(', '),
+   lengths:lengths.join(', '),
+   attributes:customAttributes,
+   reviewsList:prior.reviewsList||[],
+   active:$('p-active').checked
+ };
+ const i=products.findIndex(x=>x.id===id);
+ if(i<0)products.push(p);else products[i]=p;
+ saveProducts();
+ closeProduct();
+ renderProducts();
+};
+
+// ==========================================
+// ORDERS MANAGEMENT (AUTO-NOTIFIES CUSTOMER ON STATUS CHANGE)
+// ==========================================
+function renderOrders(){
+  orders=read('tfw_orders',[]);let changed=false;
+  orders.forEach(o=>{if(!o.invoiceNumber){o.invoiceNumber='TFW-INV-'+String(o.orderId||Date.now()).replace(/[^a-zA-Z0-9]/g,'').slice(-14).toUpperCase();changed=true;}if(!o.invoiceQrToken){o.invoiceQrToken='TFW-Q-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));changed=true;}});
+  if(changed)write('tfw_orders',orders);
+  const sorted=filteredOrders().sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)); $("report-count").textContent=sorted.length+" matching orders";
+  $('orders-table').innerHTML=sorted.map(o=>{
+    const idx=orders.findIndex(x=>x.orderId===o.orderId&&x.timestamp===o.timestamp);
+    const summary=(o.items||[]).map(x=>{const v=[x.selectedSize,x.selectedColor,x.selectedWeight,x.selectedLength,x.selectedVariation].filter(Boolean).join(' / ');return `${esc(x.name)}${v?` (${esc(v)})`:''} × ${x.qty}`;}).join(', ');
+    return `<article class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs"><div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div class="min-w-0 flex-1 space-y-1"><div class="flex flex-wrap items-center gap-2"><b class="text-sm text-slate-900">${esc(o.orderId)}</b><strong class="text-sm font-extrabold text-orange-700 tabular-nums">${money(o.totalPayable)}</strong>${getPaymentBadgeHtml(o.paymentMethod)}<span class="text-[11px] text-slate-600">Account: ${esc(o.senderAccount||o.senderNumber||o.payerAccount||'—')} · Ref: ${esc(o.transactionReference||o.txnId||'—')}</span><span class="text-xs text-slate-500">· ${esc(o.customerName)} (${esc(o.mobile)}) · ${esc(o.createdAt||'')}</span></div><p class="text-xs text-slate-700 font-medium">${summary}</p><p class="text-[11px] text-slate-500">${esc(o.address)}</p><p class="text-[10px] text-slate-400">Invoice: ${esc(o.invoiceNumber)} · Status: ${esc(o.status||'Pending')}</p></div>
+      <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0 lg:pl-4 lg:border-l lg:border-slate-100 min-w-[230px]"><div class="flex items-center gap-2"><label class="text-xs font-bold text-slate-700 whitespace-nowrap">Status:</label><select data-order="${idx}" class="field !w-36 !py-2 text-xs font-semibold">${statusOptions(o.status)}</select><button data-save-order="${idx}" class="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-lg px-3.5 py-2 whitespace-nowrap cursor-pointer">Update</button></div>
+      ${o.statusUpdatedAt?`<button data-invoice="${esc(o.orderId)}" class="w-full sm:w-auto lg:w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg px-4 py-2.5 whitespace-nowrap cursor-pointer">View / Download Invoice</button>`:`<span class="text-[10px] text-slate-400 text-right">Update order status to enable invoice</span>`}</div></div></article>`;
+  }).join('')||'<p class="text-sm text-slate-400">No orders yet.</p>';
+  $('orders-table').querySelectorAll('[data-save-order]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.saveOrder),sel=$('orders-table').querySelector(`[data-order="${i}"]`);if(orders[i]&&sel){const fresh=read('tfw_orders',[]);const target=fresh.find(o=>o.orderId===orders[i].orderId&&o.timestamp===orders[i].timestamp);if(!target){renderOrders();return;}if(!can(sel.value==='Cancelled'?'cancel':'update') || (String(target.status).toLowerCase()==='cancelled'&&!identity()?.owner)){toast('Permission denied');return;}target.status=sel.value;target.statusUpdatedAt=new Date().toISOString();write('tfw_orders',fresh);const mob=orders[i].userMobile||orders[i].mobile;if(mob)sendAdminNotification(String(mob),`Order ${orders[i].orderId} Status Updated`,`Your order ${orders[i].orderId} status is now: ${sel.value}.`);toast(`Order ${orders[i].orderId} updated to ${sel.value} & customer notified!`);renderOverview();renderOrders();}});
+}
+
+// ==========================================
+// CUSTOMERS TABLE (DOB + SEARCH + DIRECT MESSAGE + EXCEL/PDF)
+// ==========================================
+function renderCustomers(){
+  const customers = getAllUnifiedCustomers();
+  const q = ($('customer-search-input')?.value || '').toLowerCase().trim();
+  const filtered = customers.filter(c => {
+    const dobStr = formatDobDisplay(c.dob).toLowerCase();
+    return !q ||
+      String(c.name || '').toLowerCase().includes(q) ||
+      String(c.mobile || '').toLowerCase().includes(q) ||
+      String(c.email || '').toLowerCase().includes(q) ||
+      dobStr.includes(q) ||
+      String(c.formattedAddr || '').toLowerCase().includes(q);
+  });
+
+  if($('filtered-cust-count')) $('filtered-cust-count').textContent = filtered.length;
+
+  const tbody = $('customers-table-body');
+  if(!filtered.length){
+    tbody.innerHTML = `<tr><td colspan="8" class="py-8 px-4 text-center text-slate-400">No customers found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((c, idx) => {
+    const dobDisplay = formatDobDisplay(c.dob);
+    return `
+      <tr class="hover:bg-orange-50/50 transition-colors">
+        <td class="py-3 px-4 font-bold text-slate-500">${idx + 1}</td>
+        <td class="py-3 px-4 font-extrabold text-slate-900">${esc(c.name || 'Member')}</td>
+        <td class="py-3 px-4 font-semibold text-slate-700 tabular-nums">${esc(c.mobile)}</td>
+        <td class="py-3 px-4 text-slate-600">${esc(c.email || '—')}</td>
+        <td class="py-3 px-4">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${c.dob ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+            ${esc(dobDisplay)}
+          </span>
+        </td>
+        <td class="py-3 px-4 text-slate-600 max-w-xs truncate" title="${esc(c.formattedAddr)}">${esc(c.formattedAddr)}</td>
+        <td class="py-3 px-4 text-center font-extrabold text-orange-700 tabular-nums">${c.orderCount}</td>
+        <td class="py-3 px-4 text-right space-x-1.5">
+          <button type="button" data-view-cust="${esc(c.mobile)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold cursor-pointer">
+            <i data-lucide="eye" class="w-3 h-3"></i> Details
+          </button>
+          <button type="button" data-msg-cust="${esc(c.mobile)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold cursor-pointer">
+            <i data-lucide="send" class="w-3 h-3"></i> Message
+          </button>
+        </td>
+      </tr>`;
+  }).join('');
+
+  lucide.createIcons({ nodes: [tbody] });
+  tbody.querySelectorAll('[data-view-cust], [data-msg-cust]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mobile = btn.getAttribute('data-view-cust') || btn.getAttribute('data-msg-cust');
+      openCustomerDetailModal(mobile);
+    });
+  });
+}
+
+$('customer-search-input')?.addEventListener('input', renderCustomers);
+
+const custDetailModal = $('customer-detail-modal');
+function openCustomerDetailModal(mobile) {
+  const cust = getAllUnifiedCustomers().find(c => String(c.mobile) === String(mobile));
+  if (!cust) return;
+
+  $('modal-cust-header').textContent = `${cust.name || 'Customer'} — Full Details`;
+  $('modal-target-mobile').value = cust.mobile;
+  $('modal-cust-info-box').innerHTML = `
+    <p><strong>Full Name:</strong> ${esc(cust.name || 'Member')}</p>
+    <p><strong>Mobile Number:</strong> ${esc(cust.mobile)}</p>
+    <p><strong>Email Address:</strong> ${esc(cust.email || 'Not provided')}</p>
+    <p><strong>Date of Birth:</strong> <span class="font-bold text-emerald-700">${esc(formatDobDisplay(cust.dob))}</span></p>
+    <p><strong>Total Orders:</strong> ${cust.orderCount}</p>
+    <p class="sm:col-span-2"><strong>Full Address:</strong> ${esc(cust.formattedAddr)}</p>
+  `;
+  custDetailModal.classList.remove('hidden');
+  custDetailModal.classList.add('flex');
+}
+
+$('close-cust-modal-btn').addEventListener('click', () => {
+  custDetailModal.classList.add('hidden'); custDetailModal.classList.remove('flex');
+});
+
+$('modal-direct-msg-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const targetMobile = $('modal-target-mobile').value;
+  const title = $('modal-msg-title').value.trim();
+  const body = $('modal-msg-body').value.trim();
+  if (!targetMobile || !title || !body) return;
+
+  sendAdminNotification(targetMobile, title, body);
+  $('modal-msg-title').value = ''; $('modal-msg-body').value = '';
+  custDetailModal.classList.add('hidden'); custDetailModal.classList.remove('flex');
+  toast(`Notification delivered to customer (${targetMobile}).`);
+});
+
+function getCustomerRowsForExport(){
+  return getAllUnifiedCustomers().map((u, idx) => ({
+    sl: idx + 1,
+    name: u.name || 'N/A',
+    mobile: u.mobile || 'N/A',
+    email: u.email || 'N/A',
+    dob: formatDobDisplay(u.dob),
+    orders: u.orderCount,
+    division: u.address?.division || 'N/A',
+    district: u.address?.district || 'N/A',
+    upazila: u.address?.upazila || 'N/A',
+    fullAddress: u.formattedAddr
+  }));
+}
+
+$('export-customers-excel').addEventListener('click', () => {
+  const rows = getCustomerRowsForExport();
+  if(!rows.length){ toast('No customers found to export.'); return; }
+  const sheetData = rows.map(r => ({
+    'SL': r.sl, 'Customer Name': r.name, 'Mobile Number': r.mobile, 'Email Address': r.email,
+    'Date of Birth': r.dob, 'Total Orders': r.orders, 'Division': r.division,
+    'District': r.district, 'Upazila': r.upazila, 'Full Address': r.fullAddress
+  }));
+  if(typeof XLSX !== 'undefined'){
+    const ws = XLSX.utils.json_to_sheet(sheetData);
+    ws['!cols'] = [{wch:5},{wch:22},{wch:16},{wch:25},{wch:18},{wch:12},{wch:14},{wch:15},{wch:20},{wch:42}];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Customers Directory');
+    XLSX.writeFile(wb, 'The_Fashion_Wing_Customers.xlsx');
+    toast('Excel file (.xlsx) downloaded!');
+  }
+});
+
+$('export-customers-pdf').addEventListener('click', () => {
+  const rows = getCustomerRowsForExport();
+  if(!rows.length){ toast('No customers found to export.'); return; }
+  if(window.jspdf && window.jspdf.jsPDF){
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    doc.setFillColor(234, 88, 12);
+    doc.rect(0, 0, pageWidth, 46, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14); doc.setFont('helvetica', 'bold');
+    doc.text('The Fashion Wing — Registered Customers Directory', 28, 29);
+    doc.setFontSize(9); doc.setFont('helvetica', 'normal');
+    doc.text(`Total Customers: ${rows.length} | Generated: ${new Date().toLocaleDateString()}`, pageWidth - 28, 29, { align: 'right' });
+
+    const dynamicFontSize = rows.length > 35 ? 6.5 : rows.length > 22 ? 7.5 : 8.5;
+    doc.autoTable({
+      startY: 58, margin: { left: 24, right: 24, bottom: 20 },
+      head: [['#', 'Customer Name', 'Mobile', 'Email', 'Date of Birth', 'Orders', 'Full Address']],
+      body: rows.map(r => [r.sl, r.name, r.mobile, r.email, r.dob, r.orders, r.fullAddress]),
+      theme: 'grid',
+      styles: { fontSize: dynamicFontSize, cellPadding: 4, overflow: 'linebreak', textColor: [30, 41, 59] },
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [255, 247, 237] },
+      pageBreak: 'avoid'
+    });
+    doc.save('The_Fashion_Wing_Customers.pdf');
+    toast('Single-page PDF (.pdf) downloaded!');
+  }
+});
+
+// ==========================================
+// NOTIFICATIONS & BROADCAST TAB
+// ==========================================
+function renderNotificationsTab(){
+  const notifs = read('tfw_notifications', []);
+  const customers = getAllUnifiedCustomers();
+  const recSelect = $('notif-recipient-select');
+  const currentVal = recSelect.value;
+
+  recSelect.innerHTML = `<option value="ALL">All Customers (${customers.length} Users — Broadcast)</option>` +
+    customers.map(c => `<option value="${esc(c.mobile)}">${esc(c.name || 'Customer')} (${esc(c.mobile)})</option>`).join('');
+  if (currentVal) recSelect.value = currentVal;
+
+  const listEl = $('admin-sent-notifs-list');
+  if(!notifs.length){
+    listEl.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">No notifications sent yet.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = notifs.slice(0, 40).map(n => {
+    const targetLabel = !n.targetMobile || n.targetMobile === 'ALL'
+      ? 'All Customers (Broadcast)'
+      : (() => {
+          const found = customers.find(c => String(c.mobile) === String(n.targetMobile));
+          return found ? `${found.name} (${found.mobile})` : n.targetMobile;
+        })();
+    return `
+      <div class="rounded-xl border border-slate-200 p-3.5 text-xs space-y-1 bg-slate-50/70">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-extrabold text-slate-900">${esc(n.title)}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800">To: ${esc(targetLabel)}</span>
+        </div>
+        <p class="text-slate-600">${esc(n.message)}</p>
+        <p class="text-[10px] text-slate-400">${esc(n.time || '')}</p>
+      </div>`;
+  }).join('');
+}
+
+$('admin-send-notif-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const recipient = $('notif-recipient-select').value;
+  const title = $('notif-title-input').value.trim();
+  const msg = $('notif-message-input').value.trim();
+  if (!title || !msg) return;
+
+  sendAdminNotification(recipient, title, msg);
+  $('notif-title-input').value = ''; $('notif-message-input').value = '';
+  toast(recipient === 'ALL' ? 'Broadcast sent to all customers!' : `Message sent to ${recipient}.`);
+});
+
+$('clear-notif-log-btn').addEventListener('click', () => {
+  if(confirm('Clear all sent notification history?')){
+    write('tfw_notifications', []);
+    renderNotificationsTab();
+    renderOverview();
+    toast('Notification log cleared.');
+  }
+});
+
+$('open-broadcast-from-cust')?.addEventListener('click', () => { showTab('notifications'); $('notif-recipient-select').value = 'ALL'; });
+
+// ==========================================
+// COUPON & BIRTHDAY MANAGEMENT
+// ==========================================
+function birthdayToday(c){
+  if(!c.dob) return false;
+  const d=new Date(c.dob);
+  const now=new Date();
+  return !Number.isNaN(d.getTime()) && d.getMonth()===now.getMonth() && d.getDate()===now.getDate();
+}
+function eligibleCouponCustomers(audience, selected=[]){
+  const customers=getAllUnifiedCustomers();
+  if(audience==='new') return customers.filter(c=>Number(c.orderCount||0)===0);
+  if(audience==='birthday') return customers.filter(birthdayToday);
+  if(audience==='specific') return customers.filter(c=>selected.includes(String(c.mobile)));
+  return customers;
+}
+function renderCouponCustomers(){
+  const select=$('coupon-specific-customers');
+  if(!select) return;
+  const old=new Set(Array.from(select.selectedOptions).map(o=>o.value));
+  select.innerHTML=getAllUnifiedCustomers().map(c=>`<option value="${esc(c.mobile)}">${esc(c.name||'Customer')} — ${esc(c.mobile)}</option>`).join('');
+  Array.from(select.options).forEach(o=>o.selected=old.has(o.value));
+}
+$('coupon-audience').addEventListener('change',()=>{
+  $('coupon-specific-wrap').classList.toggle('hidden',$('coupon-audience').value!=='specific');
+  if($('coupon-audience').value==='specific') renderCouponCustomers();
+});
+function renderCoupons(){
+  const coupons=read('tfw_coupons',[]);
+  $('coupon-count').textContent=`${coupons.length} coupons`;
+  $('coupons-list').innerHTML=coupons.map((c,i)=>`
+    <article class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-slate-200 rounded-xl p-3 text-xs">
+      <div><b class="text-sm text-slate-900">${esc(c.code)}</b> <span class="ml-2 px-2 py-0.5 rounded bg-orange-50 text-orange-700 font-bold">${c.type==='percent'?`${c.value}%`:`৳${Number(c.value).toLocaleString()}`} OFF</span>
+      <p class="text-slate-500 mt-1">Audience: ${esc(c.audience)} · ${c.expiry?`Expires ${esc(c.expiry)}`:'No expiry'} · ${c.active?'Active':'Inactive'}</p></div>
+      <div class="flex gap-1"><button type="button" data-coupon-toggle="${i}" class="px-3 py-1.5 rounded-lg bg-slate-100 font-bold cursor-pointer">${c.active?'Deactivate':'Activate'}</button><button type="button" data-coupon-delete="${i}" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 font-bold cursor-pointer">Delete</button></div>
+    </article>`).join('')||'<p class="text-xs text-slate-400">No coupons created yet.</p>';
+  $('coupons-list').querySelectorAll('[data-coupon-delete]').forEach(b=>b.onclick=()=>{
+   if(!confirm('Delete this coupon?'))return;const list=read('tfw_coupons',[]);list.splice(Number(b.dataset.couponDelete),1);write('tfw_coupons',list);renderCoupons();toast('Coupon deleted.');
+  });
+  $('coupons-list').querySelectorAll('[data-coupon-toggle]').forEach(b=>b.onclick=()=>{
+    const list=read('tfw_coupons',[]),i=Number(b.dataset.couponToggle);
+    list[i].active=!list[i].active;write('tfw_coupons',list);renderCoupons();
+  });
+}
+$('coupon-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const code=$('coupon-code').value.trim().toUpperCase().replace(/\s+/g,'');
+  const type=$('coupon-type').value, value=Number($('coupon-value').value);
+  const audience=$('coupon-audience').value;
+  const selected=Array.from($('coupon-specific-customers').selectedOptions).map(o=>o.value);
+  if(!code||!Number.isFinite(value)||value<=0){toast('Enter a valid coupon code and discount value.');return;}
+  if(type==='percent'&&value>100){toast('Percentage discount cannot exceed 100%.');return;}
+  if(audience==='specific'&&!selected.length){toast('Select at least one customer for this coupon.');return;}
+  const coupons=read('tfw_coupons',[]);
+  if(coupons.some(c=>String(c.code).toUpperCase()===code)){toast('This coupon code already exists.');return;}
+  const coupon={id:'CP-'+Date.now(),code,type,value,audience,targetMobiles:selected,expiry:$('coupon-expiry').value||'',message:$('coupon-message').value.trim(),active:true,createdAt:Date.now()};
+  coupons.unshift(coupon);write('tfw_coupons',coupons);
+  if($('coupon-send-notification').checked){
+    const recipients=eligibleCouponCustomers(audience,selected);
+    const message=`${coupon.message||'A special coupon is available for you.'} Coupon: ${code} — ${type==='percent'?`${value}%`:`৳${value}`} off${coupon.expiry?` until ${coupon.expiry}`:''}.`;
+    recipients.forEach(c=>sendAdminNotification(c.mobile,`Your coupon: ${code}`,message));
+    toast(`Coupon created. Notification sent to ${recipients.length} eligible customer(s).`);
+  } else toast('Coupon created successfully.');
+  $('coupon-form').reset();$('coupon-specific-wrap').classList.add('hidden');renderCoupons();renderCouponCustomers();
+});
+
+const defaultBirthdayConfig = {
+  enabled: true,
+  title: 'Happy Birthday!',
+  message: 'Happy Birthday {name}! May your special day be filled with joy and style.',
+  offerTitle: 'Your Exclusive Birthday Gift',
+  offerMessage: 'Enjoy {discount} off on your birthday order!',
+  offerCode: 'BDAY15',
+  discountType: 'percent',
+  discountValue: 15
+};
+let birthdaySaved = read('tfw_birthday_settings', null);
+if (!birthdaySaved) {
+  birthdaySaved = defaultBirthdayConfig;
+  write('tfw_birthday_settings', birthdaySaved);
+}
+function syncBirthdayCouponRecord(cfg) {
+  const code = String(cfg.offerCode || 'BDAY15').trim().toUpperCase();
+  if (!code) return;
+  const list = read('tfw_coupons', []);
+  const val = Number(cfg.discountValue) > 0 ? Number(cfg.discountValue) : 15;
+  const dtype = cfg.discountType === 'fixed' ? 'fixed' : 'percent';
+  const existing = list.find(c => c.isBirthdayDefault || String(c.code).toUpperCase() === code);
+  if (!existing) {
+    list.unshift({
+      id: 'BDAY-DEFAULT', code, type: dtype, value: val, audience: 'birthday', targetMobiles: [],
+      expiry: '', message: cfg.offerMessage || `Enjoy ${dtype === 'percent' ? val + '%' : '৳' + val} off on your birthday!`,
+      active: cfg.enabled !== false, isBirthdayDefault: true, createdAt: Date.now()
+    });
+  } else {
+    existing.code = code; existing.type = dtype; existing.value = val;
+    existing.audience = 'birthday'; existing.active = cfg.enabled !== false;
+    existing.message = cfg.offerMessage || existing.message; existing.isBirthdayDefault = true;
+  }
+  write('tfw_coupons', list);
+}
+syncBirthdayCouponRecord(birthdaySaved);
+
+$('birthday-enabled').checked = birthdaySaved.enabled !== false;
+$('birthday-title-setting').value = birthdaySaved.title || 'Happy Birthday!';
+$('birthday-message-setting').value = birthdaySaved.message || 'Happy Birthday {name}!';
+$('birthday-offer-title-setting').value = birthdaySaved.offerTitle || 'Your Birthday Gift';
+$('birthday-offer-message-setting').value = birthdaySaved.offerMessage || 'Enjoy {discount} off on your birthday.';
+$('birthday-offer-code-setting').value = birthdaySaved.offerCode || 'BDAY15';
+$('birthday-discount-type-setting').value = birthdaySaved.discountType || 'percent';
+$('birthday-discount-value-setting').value = birthdaySaved.discountValue || 15;
+
+$('birthday-settings-form').onsubmit = e => {
+  e.preventDefault();
+  const dtype = $('birthday-discount-type-setting').value === 'fixed' ? 'fixed' : 'percent';
+  const dval = Number($('birthday-discount-value-setting').value);
+  if (!Number.isFinite(dval) || dval <= 0 || (dtype === 'percent' && dval > 100)) {
+    toast('Enter a valid discount percentage (1–100) or amount.');
+    return;
+  }
+  const birthdayConfig = {
+    enabled: $('birthday-enabled').checked,
+    title: $('birthday-title-setting').value.trim() || 'Happy Birthday!',
+    message: $('birthday-message-setting').value.trim() || 'Happy Birthday {name}!',
+    offerTitle: $('birthday-offer-title-setting').value.trim() || 'Your Birthday Gift',
+    offerMessage: $('birthday-offer-message-setting').value.trim(),
+    offerCode: $('birthday-offer-code-setting').value.trim().toUpperCase() || 'BDAY15',
+    discountType: dtype,
+    discountValue: dval
+  };
+  write('tfw_birthday_settings', birthdayConfig);
+  syncBirthdayCouponRecord(birthdayConfig);
+  renderCoupons();
+  toast(`Birthday coupon (${birthdayConfig.offerCode}) saved!`);
+};
+
+// ==========================================
+// REVIEWS, CREDENTIALS & INVOICE MODAL
+// ==========================================
+function renderReviews(){
+  reviews=read('tfw_product_reviews',{});
+  const rows=Object.entries(reviews).flatMap(([pid,list])=>(list||[]).map((r,i)=>({pid,r,i})));
+  $('reviews-table').innerHTML=rows.map(x=>`
+    <article class="bg-white border border-slate-200/80 rounded-xl p-4 text-xs shadow-2xs">
+      <div class="flex justify-between gap-2">
+        <b class="text-sm text-slate-900">${esc(products.find(p=>p.id==x.pid)?.name||'Product #'+x.pid)}</b>
+        <button data-review="${x.pid}:${x.i}" class="text-rose-600 font-bold cursor-pointer">Delete</button>
+      </div>
+      <p class="mt-2 text-amber-500 font-bold">${'★'.repeat(Math.max(0,Math.min(5,Number(x.r.rating)||0)))} <span class="text-slate-700">· ${esc(x.r.author)}</span></p>
+      <p class="text-slate-600 mt-1">${esc(x.r.comment)}</p>
+    </article>`).join('')||'<p class="text-sm text-slate-400">No customer reviews found.</p>';
+
+  $('reviews-table').querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>{
+    const [pid,i]=b.dataset.review.split(':');
+    reviews[pid].splice(Number(i),1);
+    write('tfw_product_reviews',reviews);
+    renderReviews(); toast('Review deleted');
+  });
+}
+
+$('password-form').onsubmit=e=>{
+  e.preventDefault();
+  const u=$('new-username').value.trim(),p=$('new-password').value;
+  if(!u||p.length<6){toast('Use a username and password of at least 6 characters');return}
+  const c=read('tfw_admin_credentials',{});
+  c.username=u;c.password=p;
+  write('tfw_admin_credentials',c);
+  write('tfw_admin_session',{username:u,loggedInAt:Date.now()});
+  $('password-form').reset();
+  toast('Admin credentials updated');
+};
+function logout(){
+  localStorage.removeItem('tfw_admin_session');
+  location.reload();
+  toast('Logged out of Admin Console.');
+}
+$('logout').onclick=logout; $('mobile-logout').onclick=logout;
+
+// ==========================================
+// INVOICE MODAL VIEWER + A5 PDF DOWNLOAD
+// ==========================================
+let activeInvoiceOrder=null;
+function invoiceQrPayload(o){return JSON.stringify({brand:'The Fashion Wing',invoice:o.invoiceNumber,order:o.orderId,token:o.invoiceQrToken,customer:o.customerName||'Guest',items:(o.items||[]).map(i=>({name:i.name,qty:Number(i.qty||1),unitPrice:Number(i.price||0)})),total:Number(o.totalPayable||0),currency:'BDT'});}
+
+function openInvoicePreview(o){
+  activeInvoiceOrder=o;
+  const rows=(o.items||[]).map((it,i)=>`<tr class="border-b border-slate-200"><td class="py-2 pr-2">${i+1}. ${esc(it.name)}<div class="text-[10px] text-slate-500">${[it.selectedSize,it.selectedColor,it.selectedWeight,it.selectedLength,it.selectedVariation].filter(Boolean).map(esc).join(' / ')}</div></td><td class="py-2 text-center">${Number(it.qty||1)}</td><td class="py-2 text-right">${money(it.price)}</td><td class="py-2 text-right font-bold">${money(Number(it.price||0)*Number(it.qty||1))}</td></tr>`).join('');
+  const paid=Number(o.paymentAmount||o.advance||0),due=Math.max(0,Number(o.totalPayable||0)-paid);
+  $('invoice-paper-host').innerHTML=`
+    <div class="flex items-center gap-3 border-b border-orange-200 pb-3 mb-4">
+      <img src="logo.png" class="w-11 h-11 object-contain" onerror="this.style.display='none'">
+      <div><h1 class="text-lg font-black text-orange-800 tracking-wide">THE FASHION WING</h1><p class="text-[9px] tracking-[2px] text-slate-500">STYLE · QUALITY · CONFIDENCE</p></div>
+    </div>
+    <div class="flex justify-between items-start mb-4">
+      <div><h2 class="text-xl font-black">INVOICE</h2><span class="text-[11px] text-slate-500">Status: ${esc(o.status||'Order')}</span></div>
+      <div class="text-right"><b class="text-sm">${esc(o.invoiceNumber)}</b><div class="text-[10px] text-slate-500 leading-5">Order: ${esc(o.orderId)}<br>Issued: ${esc(o.createdAt||'')}</div></div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-orange-50 border border-orange-200 rounded-xl p-3 mb-4 text-[11px]">
+      <div><b class="block text-orange-800 text-[10px] mb-1">BILL TO</b>${esc(o.customerName||'Guest')}<br>${esc(o.mobile||'')}<br>${esc(o.address||'')}</div>
+      <div><b class="block text-orange-800 text-[10px] mb-1">ORDER DETAILS</b>Payment: ${esc(o.paymentMethod||'—')}<br>Reference: ${esc(o.transactionReference||o.txnId||'—')}<br>Updated: ${esc(o.statusUpdatedAt?new Date(o.statusUpdatedAt).toLocaleString():'—')}</div>
+    </div>
+    <table class="w-full text-[11px] border-collapse">
+      <thead><tr class="bg-orange-800 text-white"><th class="p-2 text-left">Product / Description</th><th class="p-2 text-center">Qty</th><th class="p-2 text-right">Unit Price</th><th class="p-2 text-right">Amount</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mt-5">
+      <div class="w-full sm:w-3/5 space-y-1 text-[11px]">
+        <div class="flex justify-between py-1 border-b border-dashed border-slate-200"><span>Subtotal</span><b>${money(o.subtotal||0)}</b></div>
+        <div class="flex justify-between py-1 border-b border-dashed border-slate-200"><span>Discount</span><b>− ${money(o.couponDiscount||o.discount||0)}</b></div>
+        <div class="flex justify-between py-1 border-b border-dashed border-slate-200"><span>Delivery</span><b>${money(o.deliveryCharge||0)}</b></div>
+        <div class="flex justify-between py-1.5 border-b-2 border-orange-200 text-sm font-black text-orange-800"><span>Total</span><b>${money(o.totalPayable||0)}</b></div>
+        <div class="flex justify-between py-1 border-b border-dashed border-slate-200"><span>Advance Paid</span><b>${money(paid)}</b></div>
+        <div class="flex justify-between py-1"><span>Due</span><b>${money(due)}</b></div>
+      </div>
+      <div class="text-center text-[10px] text-slate-500">
+        <div id="inv-qr-box" class="inline-block mb-1"></div>
+        <div>Scan to verify<br><b>${esc(o.invoiceNumber)}</b></div>
+      </div>
+    </div>
+    <div class="border-t border-orange-200 mt-5 pt-3 flex justify-between text-[10px] text-slate-500">
+      <div><strong class="text-orange-800">THE FASHION WING</strong><br>Thank you for shopping with us.</div>
+      <div class="text-right">Computer generated invoice<br>QR Token: ${esc(o.invoiceQrToken)}</div>
+    </div>`;
+  try{if(window.QRCode)new QRCode($('inv-qr-box'),{text:invoiceQrPayload(o),width:82,height:82,colorDark:'#172033',colorLight:'#ffffff'});}catch(e){}
+  $('invoice-preview-modal').classList.remove('hidden');$('invoice-preview-modal').classList.add('flex');
+}
+
+$('inv-close-btn')?.addEventListener('click',()=>{$('invoice-preview-modal').classList.add('hidden');$('invoice-preview-modal').classList.remove('flex');document.body.classList.remove('tfw-printing-invoice');});
+$('inv-print-btn')?.addEventListener('click',()=>{document.body.classList.add('tfw-printing-invoice');window.print();setTimeout(()=>document.body.classList.remove('tfw-printing-invoice'),500);});
+$('inv-pdf-btn').addEventListener('click',async()=>{if(!can('invoice')||!activeInvoiceOrder)return;const btn=$('inv-pdf-btn');btn.disabled=true;try{const host=$('invoice-paper-host');if(document.fonts)await document.fonts.ready;await Promise.all([...host.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));const canvas=await window.html2canvas(host,{scale:2,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:window.innerWidth,windowHeight:window.innerHeight});const doc=new window.jspdf.jsPDF({unit:'mm',format:'a5'});const w=138,h=200,ratio=Math.min(w/canvas.width,h/canvas.height);doc.addImage(canvas.toDataURL('image/png'),'PNG',(148-canvas.width*ratio)/2,5,canvas.width*ratio,canvas.height*ratio);doc.save((activeInvoiceOrder.invoiceNumber||activeInvoiceOrder.orderId||'invoice')+'.pdf');}catch(e){console.error(e);alert('PDF download failed. Use Print / Save PDF in the invoice toolbar.');}finally{btn.disabled=false;}});
+$('orders-table')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-invoice]');
+  if(!b)return;
+  const o=read('tfw_orders',[]).find(x=>String(x.orderId)===b.dataset.invoice);
+  if(!o||!o.statusUpdatedAt)return;
+  if(can("invoice"))openInvoicePreview(o);
+});
+
+// Guest Order Creation
+function addGuestItemRow(){const row=document.createElement('div');row.className='rounded-xl border p-3 grid grid-cols-1 sm:grid-cols-5 gap-2';row.innerHTML=`<select class="field g-product sm:col-span-2"><option value="">Choose product</option>${products.map(p=>`<option value="${p.id}">${esc(p.name)} · ${money(p.price)}</option>`).join('')}</select><div class="g-attributes sm:col-span-3 grid grid-cols-3 gap-2"></div><input class="field g-qty" type="number" min="1" value="1" placeholder="Qty"><input class="field g-price" type="number" min="0" placeholder="Unit price"><button type="button" class="g-remove text-xs text-rose-600 font-bold cursor-pointer">Remove</button>`;const sel=row.querySelector('.g-product'),price=row.querySelector('.g-price'),attrs=row.querySelector('.g-attributes');sel.onchange=()=>{const p=products.find(x=>String(x.id)===sel.value);price.value=p?.price||'';attrs.innerHTML='';if(!p)return;const fields=[['Size',p.sizes],['Color',p.colors],['Weight / Unit',p.weights],...Object.entries(p.attributes||{}).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v])];fields.forEach(([label,raw])=>{const vals=String(raw||'').split(',').map(x=>x.trim()).filter(x=>x&&x!=='Standard');if(!vals.length)return;const box=document.createElement('label');box.className='text-[10px] font-bold text-slate-600';box.textContent=label;const select=document.createElement('select');select.className='field g-attribute';select.dataset.attribute=label;select.innerHTML='<option value="">Choose</option>'+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');box.appendChild(select);attrs.appendChild(box);});};row.querySelector('.g-remove').onclick=()=>row.remove();$('guest-order-items').appendChild(row);}
+$('create-guest-order')?.addEventListener('click',()=>{$('guest-order-items').innerHTML='';addGuestItemRow();$('guest-order-modal').classList.remove('hidden');$('guest-order-modal').classList.add('flex');});
+$('guest-order-close')?.addEventListener('click',()=>$('guest-order-modal').classList.add('hidden'));
+$('guest-add-item')?.addEventListener('click',addGuestItemRow);
+$('guest-order-form')?.addEventListener('submit',e=>{e.preventDefault();const items=[...$('guest-order-items').children].map(r=>{const p=products.find(x=>String(x.id)===r.querySelector('.g-product').value);if(!p)return null;const variation={};r.querySelectorAll('.g-attribute').forEach(a=>{if(a.value)variation[a.dataset.attribute]=a.value;});return {id:p.id,name:p.name,price:Math.max(0,Number(r.querySelector('.g-price').value||p.price)),qty:Math.max(1,Number(r.querySelector('.g-qty').value)||1),selectedVariation:Object.entries(variation).map(([k,v])=>k+': '+v).join(' · '),variation};}).filter(Boolean);if(!items.length){toast('Choose at least one product');return;}if(!$('g-name').value.trim()||!$('g-mobile').value.trim()){toast('Customer name and mobile are required');return;}const subtotal=items.reduce((sum,x)=>sum+x.price*x.qty,0),discount=Math.min(subtotal,Math.max(0,Number($('g-discount').value)||0)),delivery=Math.max(0,Number($('g-delivery').value)||0),totalPayable=Math.max(0,subtotal-discount)+delivery,advance=Math.min(totalPayable,Math.max(0,Number($('g-advance').value)||0)),now=Date.now(),orderId='TFW-G-'+now.toString().slice(-7)+'-'+Math.random().toString(36).slice(2,5).toUpperCase();const list=read('tfw_orders',[]);const order={orderId,customerName:$('g-name').value.trim(),mobile:$('g-mobile').value.trim(),address:$('g-address').value.trim(),items,subtotal,discount,couponDiscount:discount,deliveryCharge:delivery,totalPayable,paymentAmount:advance,advance,status:'Confirmed',statusUpdatedAt:new Date(now).toISOString(),paymentMethod:'Manual / Guest',guestOrder:true,timestamp:now,createdAt:new Date(now).toLocaleString()};list.unshift(order);write('tfw_orders',list);$('guest-order-modal').classList.add('hidden');e.target.reset();$('guest-order-items').innerHTML='';renderOrders();renderOverview();toast('Guest order created and added to order list.');});
+
+window.addEventListener('storage', () => {
+  renderOverview();
+  if($('tab-customers').classList.contains('active')) renderCustomers();
+  if($('tab-orders').classList.contains('active')) renderOrders();
+  if($('tab-notifications').classList.contains('active')) renderNotificationsTab();
+  if($('tab-reviews').classList.contains('active')) renderReviews();
+});
+
+
+function filteredOrders(){const f=$('report-from').value,t=$('report-to').value,m=$('report-month').value,st=$('report-status').value.toLowerCase();return read('tfw_orders',[]).filter(o=>{const d=new Date(o.timestamp||o.createdAt),day=isNaN(d)?'':new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),status=String(o.status||'Pending').toLowerCase().replace('canceled','cancelled');return (!(f||t||m)||!!day)&&(!f||day>=f)&&(!t||day<=t)&&(!m||day.startsWith(m))&&(!st||(st==='active'?!['delivered','cancelled'].includes(status):st===status));});}
+function reportRows(){return filteredOrders().map(o=>({Order:o.orderId,Date:o.createdAt||new Date(o.timestamp).toLocaleString(),Customer:o.customerName,Mobile:String(o.mobile||''),Address:o.address,Items:(o.items||[]).map(i=>i.name+' x '+i.qty).join('; '),Status:o.status||'Pending',Total:Number(o.totalPayable||0),Paid:Number(o.paymentAmount||o.advance||0),Payment:o.paymentMethod}));}
+for(const id of ['report-from','report-to','report-month','report-status'])$(id).onchange=renderOrders;
+$('report-reset').onclick=()=>{for(const id of ['report-from','report-to','report-month','report-status'])$(id).value='';renderOrders();};
+$('report-xlsx').onclick=()=>{if(!can('export'))return;const rows=reportRows();if(!rows.length)return toast('No matching orders');const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Orders');XLSX.writeFile(wb,'TFW-orders.xlsx');};
+$('report-pdf').onclick=async()=>{if(!can('export'))return;const rows=reportRows();if(!rows.length)return toast('No matching orders');const doc=new jspdf.jsPDF({orientation:'landscape'});const keys=Object.keys(rows[0]);try{for(let i=0;i<rows.length;i+=6){if(i)doc.addPage();const el=document.createElement('div');el.style.cssText='position:fixed;left:-12000px;top:0;width:1100px;background:white;padding:20px;color:#111827;font:14px Arial';el.innerHTML='<h2 style="color:#9a3412;font-size:22px;font-weight:bold">The Fashion Wing | Order report</h2><p>'+rows.length+' matching orders</p><table style="width:100%;table-layout:fixed;border-collapse:collapse"><tr>'+keys.map(k=>'<th style="background:#ede9fe;padding:6px;border:1px solid #ccc">'+esc(k)+'</th>').join('')+'</tr>'+rows.slice(i,i+6).map(r=>'<tr>'+keys.map(k=>'<td style="overflow-wrap:anywhere;padding:6px;border:1px solid #ccc">'+esc(r[k])+'</td>').join('')+'</tr>').join('')+'</table>';document.body.append(el);try{const c=await html2canvas(el,{scale:2});const z=Math.min(277/c.width,190/c.height);doc.addImage(c.toDataURL('image/png'),'PNG',10,10,c.width*z,c.height*z);}finally{el.remove();}}doc.save('TFW-orders.pdf');}catch(e){toast('PDF generation failed');}};
+function renderStaff(){if(!identity()?.owner)return;$('staff-roles').innerHTML=Object.entries(roleLabels).map(([k,v])=>`<label class="border rounded-lg p-2 text-sm"><input type="checkbox" value="${k}"> ${v}</label>`).join('');$('staff-list').innerHTML=staff().map((x,i)=>`<div class="bg-white border rounded-xl p-4"><b>${esc(x.name)} (${esc(x.username)})</b> · ${x.active===false?'Inactive':'Active'}<p class="text-xs">${esc(x.roles.map(r=>roleLabels[r]).join(', '))}</p><button class="text-purple-700 mr-4" data-staff-edit="${i}">Edit</button><button class="text-rose-700" data-staff-delete="${i}">Delete</button></div>`).join('');}
+$('staff-reset').onclick=()=>{$('staff-form').reset();$('staff-original').value='';};
+$('staff-list').onclick=e=>{if(!identity()?.owner)return;const b=e.target.closest('button');if(!b)return;const list=staff(),x=list[Number(b.dataset.staffEdit??b.dataset.staffDelete)];if(!x)return;if(b.hasAttribute('data-staff-delete')){if(confirm('Delete staff account?')){write('tfw_staff',list.filter(y=>y!==x));renderStaff();}return;}$('staff-original').value=x.username;$('staff-name').value=x.name;$('staff-user').value=x.username;$('staff-pass').value='';$('staff-active').checked=x.active!==false;document.querySelectorAll('#staff-roles input').forEach(c=>c.checked=x.roles.includes(c.value));};
+$('staff-form').onsubmit=e=>{e.preventDefault();if(!identity()?.owner)return;const list=staff(),old=$('staff-original').value,u=$('staff-user').value.trim(),p=$('staff-pass').value,prev=list.find(x=>x.username===old),roles=[...document.querySelectorAll('#staff-roles input:checked')].map(x=>x.value);if(!u||u===identity().username||list.some(x=>x.username===u&&x.username!==old)||(!prev&&p.length<6)||!roles.length)return toast('Use unique username, password and at least one role');if(write('tfw_staff',[...list.filter(x=>x.username!==old),{username:u,name:$('staff-name').value.trim(),password:p||prev.password,roles,active:$('staff-active').checked}])){$('staff-reset').click();renderStaff();}};
+function actionPermission(el){if(el.closest('#admin-auth-gate,#logout,#mobile-logout'))return true;if(identity()?.owner)return true;if(!identity())return false;if(el.closest('[data-tab]'))return allowedTab(el.closest('[data-tab]').dataset.tab);if(el.closest('#add-product'))return can('add');if(el.closest('[data-edit],[data-toggle-product]'))return can('edit');if(el.closest('[data-delete],#export-products-excel,#export-products-pdf,[data-download-barcode],#create-guest-order,#clear-notif-log-btn,#open-broadcast-from-cust,#export-customers-excel,#export-customers-pdf,#p-quick-color-btn'))return false;if(el.closest('#guest-order-form,#password-form'))return false;if(el.closest('#product-form'))return can($('p-id').value?'edit':'add');if(el.closest('[data-save-order]')){const b=el.closest('[data-save-order]'),v=document.querySelector('[data-order="'+b.dataset.saveOrder+'"]')?.value;return can(v==='Cancelled'?'cancel':'update');}if(el.closest('[data-invoice],#inv-pdf-btn,#inv-print-btn'))return can('invoice');if(el.closest('#report-xlsx,#report-pdf'))return can('export');if(el.closest('#admin-send-notif-form'))return can('message')&&$('notif-recipient-select').value!=='ALL';if(el.closest('#modal-direct-msg-form'))return can('message');const panel=el.closest('.panel');return !panel||allowedTab(panel.id.slice(4));}
+for(const event of ['click','submit','change'])document.addEventListener(event,e=>{if(!actionPermission(e.target)){e.preventDefault();e.stopImmediatePropagation();toast('Permission denied');}},true);
+function refreshAccess(){document.querySelectorAll('.navbtn').forEach(b=>b.style.display=allowedTab(b.dataset.tab)?'':'none');for(const el of document.querySelectorAll('#add-product,[data-edit],[data-toggle-product],[data-delete],#export-products-excel,#export-products-pdf,[data-download-barcode],#create-guest-order,#clear-notif-log-btn,#open-broadcast-from-cust,#export-customers-excel,#export-customers-pdf,#report-xlsx,#report-pdf,[data-invoice]'))el.style.display=actionPermission(el)?'':'none';}
+new MutationObserver(refreshAccess).observe($('admin-app-shell'),{childList:true,subtree:true});
+window.addEventListener('storage',e=>{if(['tfw_staff','tfw_admin_session','tfw_admin_credentials'].includes(e.key))initAdminAuthGate();});
+initAdminAuthGate();refreshAccess();
+
+renderCategoryManager();renderAttributeManager();renderProductAttributePickers();renderProducts();renderOverview();
+lucide.createIcons();
+</script>
+<style>@media(max-width:640px){#p-color-images-section>div{max-width:100%}input[type=file]{max-width:100%}}#p-color-images-section img{transition:transform .2s}#p-color-images-section img:hover{transform:scale(1.04)}</style>
+<script>
+(()=>{const btn=document.getElementById('clear-notif-log-btn');if(btn)btn.addEventListener('click',()=>{try{localStorage.setItem('tfw_sent_notifications','[]');localStorage.setItem('tfw_notification_log','[]');localStorage.setItem('tfw_admin_notif_log','[]');localStorage.setItem('tfw_notifications','[]')}catch(e){}},true);})();
+</script>
+</body></html>

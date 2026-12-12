@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Mobile &amp; Password Reset — The Fashion Wing</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-[#f4f6f9] text-slate-900 font-sans flex items-center justify-center p-4 sm:p-6 overflow-x-hidden relative selection:bg-orange-500/20">
+
+    <!-- Custom Toast Notification Box -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+    <!-- Main Orange Glassmorphic Card -->
+    <main class="relative z-10 w-full max-w-[520px] rounded-2xl overflow-hidden border border-orange-300/70 bg-gradient-to-br from-orange-600/95 via-orange-700/95 to-amber-800/95 text-white backdrop-blur-2xl shadow-[0_25px_60px_-15px_rgba(194,65,12,0.45),inset_0_1px_1px_rgba(255,255,255,0.25)] p-7 sm:p-10 transition-all duration-300">
+
+        <!-- Ambient Glows -->
+        <div class="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-amber-200/[0.14] blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -right-20 w-80 h-80 rounded-full bg-orange-300/[0.12] blur-3xl"></div>
+
+        <!-- Header -->
+        <div class="relative z-10 mb-7">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.14] border border-white/25 text-[11px] font-semibold uppercase tracking-wider text-orange-100 mb-3">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-white"></i>
+                <span>Account Cross-Check &amp; OTP</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Verify Mobile Number</h1>
+            <p class="text-xs sm:text-sm text-orange-100/90 mt-1.5 leading-relaxed">
+                Enter your registered Bangladesh mobile number to verify your account and send a verification OTP.
+            </p>
+        </div>
+
+        <!-- Mobile Cross-Checking Form -->
+        <form id="mobile-verify-form" class="relative z-10 space-y-5" novalidate>
+            <div class="relative group">
+                <label for="verify-mobile" class="block text-[11px] font-semibold uppercase tracking-wider text-orange-100 mb-2">
+                    Mobile Number (User ID)
+                </label>
+                <div class="flex items-center border-b border-white/35 group-focus-within:border-white transition-colors pb-2">
+                    <i data-lucide="phone" class="w-4 h-4 text-orange-100 group-focus-within:text-white transition-colors mr-3 shrink-0"></i>
+                    <input
+                        type="tel"
+                        id="verify-mobile"
+                        inputmode="numeric"
+                        maxlength="14"
+                        placeholder="e.g. 01712345678"
+                        autocomplete="tel"
+                        class="w-full bg-transparent text-sm sm:text-base text-white placeholder-orange-200/70 focus:outline-none tracking-wide"
+                    />
+                    <button
+                        type="button"
+                        id="clear-mobile-btn"
+                        aria-label="Clear mobile number"
+                        class="hidden text-orange-100 hover:text-white p-1 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Instant Cross-Check Status Box -->
+                <div id="status-box" class="mt-3.5 rounded-xl bg-orange-950/30 border border-white/20 px-4 py-3 text-xs transition-all duration-200">
+                    <div class="flex items-center gap-2.5 text-orange-100">
+                        <i data-lucide="info" class="w-4 h-4 text-orange-200 shrink-0"></i>
+                        <span>Type an 11-digit valid mobile number.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons-->
+            <div class="pt-1 grid grid-cols-1 gap-3">
+                <button
+                    type="submit"
+                    id="send-otp-btn"
+                    disabled
+                    class="w-full py-2.5 px-5 rounded-full bg-white/[0.18] hover:bg-white/[0.28] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-white/[0.18] active:scale-[0.99] border border-white/35 text-xs sm:text-sm font-semibold text-white tracking-wide shadow-[0_4px_20px_rgba(124,45,18,0.35),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2"
+                >
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Send OTP</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- OTP Verification Step (Appears after OTP is sent) -->
+        <div id="otp-section" class="hidden relative z-10 mt-6 pt-6 border-t border-white/20 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <i data-lucide="key-round" class="w-4 h-4 text-amber-200"></i>
+                        <span>Enter Verification OTP</span>
+                    </h2>
+                    <p id="otp-sent-info" class="text-[11px] text-orange-100 mt-0.5"></p>
+                </div>
+                <button
+                    type="button"
+                    id="resend-otp-btn"
+                    disabled
+                    class="text-[11px] font-semibold text-amber-200 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed underline underline-offset-2 cursor-pointer"
+                >
+                    Resend (30s)
+                </button>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <input
+                    type="text"
+                    id="otp-input"
+                    inputmode="numeric"
+                    maxlength="6"
+                    placeholder="6-digit OTP"
+                    class="flex-1 rounded-xl bg-orange-950/35 border border-white/25 focus:border-white px-4 py-2.5 text-sm font-semibold tracking-[0.25em] text-white placeholder-orange-200/60 focus:outline-none"
+                />
+                <button
+                    type="button"
+                    id="verify-otp-btn"
+                    class="py-2.5 px-5 rounded-xl bg-white text-orange-800 hover:bg-orange-50 active:scale-[0.99] text-xs sm:text-sm font-bold transition-all cursor-pointer shrink-0"
+                >
+                    Verify OTP
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer Navigation -->
+        <div class="relative z-10 mt-7 pt-5 border-t border-white/15 flex items-center justify-between text-xs text-orange-100">
+            <a href="Final login & sign up page.html" class="inline-flex items-center gap-1.5 text-white font-semibold hover:underline underline-offset-2 transition-colors">
+                <span>&larr;</span>
+                <span>Back to Login</span>
+            </a>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            // Demo registered users database (replace with backend API call if needed)
+            const existingUsers = {
+                '01859700079': { name: 'Sazzad Hossain', maskedEmail: 't***@example.com', status: 'Active' },
+                '01819887766': { name: 'Nusrat Jahan', maskedEmail: 'n***@example.com', status: 'Active' },
+                '01911002233': { name: 'Mehedi Hasan', maskedEmail: 'm***@example.com', status: 'Active' },
+                '01612345678': { name: 'Farhana Akter', maskedEmail: 'f***@example.com', status: 'Active' }
+            };
+
+            const mobileInput = document.getElementById('verify-mobile');
+            const clearBtn = document.getElementById('clear-mobile-btn');
+            const sendOtpBtn = document.getElementById('send-otp-btn');
+            const statusBox = document.getElementById('status-box');
+            const form = document.getElementById('mobile-verify-form');
+
+            const otpSection = document.getElementById('otp-section');
+            const otpSentInfo = document.getElementById('otp-sent-info');
+            const otpInput = document.getElementById('otp-input');
+            const verifyOtpBtn = document.getElementById('verify-otp-btn');
+            const resendOtpBtn = document.getElementById('resend-otp-btn');
+
+            const bdMobileRegex = /^01[3-9]\d{8}$/;
+            let matchedUser = null;
+            let generatedOtp = null;
+            let resendTimer = null;
+            let cooldownRemaining = 0;
+
+            function showToast(title, message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+
+                const borderAccent = type === 'success'
+                    ? 'border-emerald-300/70'
+                    : type === 'error'
+                        ? 'border-rose-300/70'
+                        : 'border-orange-200/60';
+
+                const iconName = type === 'success'
+                    ? 'check-circle-2'
+                    : type === 'error'
+                        ? 'alert-circle'
+                        : 'bell-ring';
+
+                const iconColor = type === 'success'
+                    ? 'text-emerald-300'
+                    : type === 'error'
+                        ? 'text-rose-300'
+                        : 'text-amber-200';
+
+                toast.className = `pointer-events-auto flex items-start gap-3 w-80 sm:w-96 max-w-[92vw] p-4 rounded-xl bg-gradient-to-r from-orange-800/95 via-orange-900/95 to-amber-950/95 text-white backdrop-blur-xl border ${borderAccent} shadow-2xl transform transition-all duration-300 translate-x-full opacity-0`;
+                toast.innerHTML = `
+                    <i data-lucide="${iconName}" class="w-5 h-5 ${iconColor} shrink-0 mt-0.5"></i>
+                    <div class="flex-1 text-left">
+                        <h4 class="text-xs sm:text-sm font-bold text-white tracking-wide">${title}</h4>
+                        <p class="text-xs text-orange-100 mt-0.5 leading-relaxed">${message}</p>
+                    </div>
+                `;
+
+                container.appendChild(toast);
+                lucide.createIcons({ nodes: [toast] });
+
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-x-full', 'opacity-0');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('translate-x-full', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 4000);
+            }
+
+            function renderStatus(contentHtml, stateClass = 'border-white/20 bg-orange-950/30') {
+                statusBox.className = `mt-3.5 rounded-xl border px-4 py-3 text-xs transition-all duration-200 ${stateClass}`;
+                statusBox.innerHTML = contentHtml;
+                lucide.createIcons({ nodes: [statusBox] });
+            }
+
+            function formatCountdown(totalSeconds) {
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                return `${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+            }
+
+            function updateSendButton() {
+                const hasMatchedUser = Boolean(matchedUser);
+                sendOtpBtn.disabled = !hasMatchedUser || cooldownRemaining > 0;
+                if (cooldownRemaining > 0) {
+                    sendOtpBtn.innerHTML = `<i data-lucide="clock" class="w-4 h-4"></i><span>Wait (${formatCountdown(cooldownRemaining)})</span>`;
+                } else {
+                    sendOtpBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>Send OTP</span>';
+                }
+                lucide.createIcons({ nodes: [sendOtpBtn] });
+            }
+
+            function instantCrossCheck(showFeedbackOnInvalid = false) {
+                const raw = mobileInput.value.replace(/\D/g, '').slice(0, 11);
+                mobileInput.value = raw;
+                clearBtn.classList.toggle('hidden', raw.length === 0);
+
+                matchedUser = null;
+                updateSendButton();
+
+                if (raw.length === 0) {
+                    renderStatus(`
+                        <div class="flex items-center gap-2.5 text-orange-100">
+                            <i data-lucide="info" class="w-4 h-4 text-orange-200 shrink-0"></i>
+                            <span>Type an 11-digit number (e.g. <strong class="text-white">01711223344</strong>) to check instant existence.</span>
+                        </div>
+                    `);
+                    return;
+                }
+
+                if (raw.length < 11) {
+                    renderStatus(`
+                        <div class="flex items-center justify-between gap-2 text-orange-100">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="loader-2" class="w-4 h-4 text-amber-200 animate-spin shrink-0"></i>
+                                <span>Checking number format... (${raw.length}/11 digits)</span>
+                            </div>
+                        </div>
+                    `);
+                    return;
+                }
+
+                if (!bdMobileRegex.test(raw)) {
+                    renderStatus(`
+                        <div class="flex items-center gap-2.5 text-rose-200">
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-300 shrink-0"></i>
+                            <span>Invalid mobile number. Must start with <strong>013–019</strong> and be 11 digits.</span>
+                        </div>
+                    `, 'border-rose-300/50 bg-rose-950/35');
+
+                    if (showFeedbackOnInvalid) {
+                        showToast('Invalid Number', 'Please enter a valid 11-digit Bangladesh mobile number.', 'error');
+                    }
+                    return;
+                }
+
+                const user = existingUsers[raw];
+                if (user) {
+                    matchedUser = { mobile: raw, ...user };
+                    updateSendButton();
+
+                    renderStatus(`
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-2.5 text-emerald-200">
+                                <i data-lucide="user-check" class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5"></i>
+                                <div>
+                                    <p class="font-bold text-white">Existing User Found.</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-[10px] font-bold text-emerald-200 shrink-0">
+                                EXISTING
+                            </span>
+                        </div>
+                    `, 'border-emerald-300/50 bg-emerald-950/30');
+                } else {
+                    renderStatus(`
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-2.5 text-amber-100">
+                                <i data-lucide="user-x" class="w-4 h-4 text-amber-300 shrink-0 mt-0.5"></i>
+                                <div>
+                                    <p class="font-bold text-white">User ID Not Found</p>
+                                    <p class="text-[11px] text-orange-100/85 mt-0.5">No registered account found with <span class="font-semibold text-white">${raw}</span>.</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-[10px] font-bold text-amber-200 shrink-0">
+                                NOT FOUND
+                            </span>
+                        </div>
+                    `, 'border-amber-300/45 bg-amber-950/35');
+
+                    if (showFeedbackOnInvalid) {
+                        showToast('User Not Found', `No existing account matches "${raw}".`, 'error');
+                    }
+                }
+            }
+
+            function startResendCountdown(seconds = 1200) {
+                clearInterval(resendTimer);
+                cooldownRemaining = seconds;
+                resendOtpBtn.disabled = true;
+
+                const updateCountdownLabels = () => {
+                    const label = formatCountdown(cooldownRemaining);
+                    resendOtpBtn.textContent = `Resend (${label})`;
+                    updateSendButton();
+                };
+
+                updateCountdownLabels();
+                resendTimer = setInterval(() => {
+                    cooldownRemaining -= 1;
+                    if (cooldownRemaining <= 0) {
+                        cooldownRemaining = 0;
+                        clearInterval(resendTimer);
+                        resendOtpBtn.disabled = false;
+                        resendOtpBtn.textContent = 'Resend OTP';
+                    } else {
+                        updateCountdownLabels();
+                    }
+                    updateSendButton();
+                }, 1000);
+            }
+
+            function triggerOtpSend() {
+                if (cooldownRemaining > 0) return;
+                if (!matchedUser) {
+                    instantCrossCheck(true);
+                    return;
+                }
+
+                generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+                otpSection.classList.remove('hidden');
+                otpSentInfo.innerHTML = `OTP sent to <strong class="text-white">${matchedUser.mobile}</strong>`;
+                otpInput.value = '';
+                otpInput.focus();
+
+                showToast(
+                    'OTP Sent Successfully!',
+                    `An OTP has been sent to ${matchedUser.mobile} . Demo code: ${generatedOtp}`,
+                    'success'
+                );
+
+                startResendCountdown(1200);
+            }
+
+            mobileInput.addEventListener('input', () => instantCrossCheck(false));
+
+            clearBtn.addEventListener('click', () => {
+                mobileInput.value = '';
+                otpSection.classList.add('hidden');
+                generatedOtp = null;
+                instantCrossCheck(false);
+                mobileInput.focus();
+            });
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                triggerOtpSend();
+            });
+
+            resendOtpBtn.addEventListener('click', () => {
+                triggerOtpSend();
+            });
+
+            verifyOtpBtn.addEventListener('click', () => {
+                const entered = otpInput.value.trim();
+                if (!entered) {
+                    showToast('OTP Required', 'Please enter the 6-digit OTP sent to your mobile.', 'error');
+                    return;
+                }
+                if (entered !== generatedOtp) {
+                    showToast('Incorrect OTP', 'The OTP you entered does not match. Please try again.', 'error');
+                    return;
+                }
+                showToast('OTP Verified!', `Mobile ${matchedUser.mobile} verified successfully. Redirecting...`, 'success');
+                const demoLink = `password-reset.html`;
+                setTimeout(() => {
+                    window.location.href = demoLink;
+                }, 1200);
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+
+

@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Fashion Wing — Login &amp; Sign Up</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        select option {
+            background-color: #9a3412;
+            color: #ffffff;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-[#f4f6f9] text-slate-900 font-sans flex items-center justify-center p-4 sm:p-6 overflow-x-hidden relative selection:bg-orange-500/20">
+
+    <!-- Custom Toast Notification Box -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Glassmorphic Split Card Container (Orange Background) -->
+    <main id="auth-card" class="relative z-10 w-full max-w-[900px] min-h-[620px] rounded-2xl overflow-hidden border border-orange-300/70 bg-gradient-to-br from-orange-600/95 via-orange-700/95 to-amber-800/95 text-white backdrop-blur-2xl shadow-[0_25px_60px_-15px_rgba(194,65,12,0.45),inset_0_1px_1px_rgba(255,255,255,0.25)] transition-all duration-500">
+        
+        <div class="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-amber-200/[0.14] blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 right-12 w-80 h-80 rounded-full bg-orange-300/[0.12] blur-3xl"></div>
+
+        <!-- ========================================== -->
+        <!-- DESKTOP / TABLET SLIDING SPLIT-PANEL VIEW  -->
+        <!-- ========================================== -->
+        <div id="desktop-panel-wrapper" class="hidden md:grid grid-cols-2 relative w-full min-h-[620px] transition-[min-height] duration-500">
+            
+            <!-- LEFT SIDE: SIGN IN FORM (Active by Default) -->
+            <div id="desktop-signin-panel" class="col-start-1 row-start-1 flex flex-col justify-center px-10 py-9 transition-all duration-700 ease-in-out z-20 opacity-100 translate-x-0">
+                <div class="flex items-center justify-between mb-6">
+                    <h1 class="text-2xl font-bold tracking-tight text-white">Login</h1>
+                    <a href="Homepage.html" class="text-[11px] font-semibold text-orange-100 hover:text-white underline underline-offset-2">
+                        &larr; Home
+                    </a>
+                </div>
+                
+                <form id="desktop-login-form" class="space-y-5" novalidate>
+                    <div class="relative group">
+                        <div class="flex items-center border-b border-white/30 group-focus-within:border-white/85 transition-colors pb-1.5">
+                            <i data-lucide="phone" class="w-4 h-4 text-orange-100 group-focus-within:text-white transition-colors mr-3 shrink-0"></i>
+                            <input 
+                                type="tel" 
+                                id="login-mobile" 
+                                placeholder="Mobile Number (e.g. 017XXXXXXXX)" 
+                                required
+                                class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="relative group">
+                        <div class="flex items-center border-b border-white/30 group-focus-within:border-white/85 transition-colors pb-2.5">
+                            <i data-lucide="lock" class="w-4 h-4 text-orange-100 group-focus-within:text-white transition-colors mr-3 shrink-0"></i>
+                            <input 
+                                type="password" 
+                                id="login-password" 
+                                placeholder="••••••••••••" 
+                                required
+                                class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none tracking-widest"
+                            />
+                            <button 
+                                type="button" 
+                                data-toggle-password="login-password"
+                                aria-label="Toggle password visibility"
+                                class="text-orange-100 hover:text-white transition-colors ml-2 focus:outline-none p-1"
+                            >
+                                <i data-lucide="eye-off" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-3">
+                        <button 
+                            type="submit" class="w-full py-2.5 px-6 rounded-full bg-white/[0.16] hover:bg-white/[0.26] active:scale-[0.99] border border-white/30 hover:border-white/50 text-sm font-semibold text-white tracking-wide shadow-[0_4px_20px_rgba(124,45,18,0.35),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all duration-300 cursor-pointer"
+                        >
+                            Login
+                        </button>
+                    </div>
+                </form>
+
+                <div class="mt-5 text-center space-y-1.5">
+                    <p class="text-[11px] text-orange-100">
+                        Don't have an account? 
+                        <button type="button" id="to-signup-link" class="text-white font-semibold underline decoration-white/60 hover:decoration-white underline-offset-2 ml-0.5 cursor-pointer transition-colors">
+                            Sign Up
+                        </button>
+                    </p>
+                    <div>
+                        <a 
+                            href="OPT Gen.html" 
+                            data-forgot-password 
+                            class="text-[11px] text-orange-100 hover:text-white transition-colors cursor-pointer"
+                        >
+                            Forgot Password?
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT SIDE: SIGN UP FORM -->
+            <div id="desktop-signup-panel" class="col-start-2 row-start-1 flex flex-col justify-center px-10 py-8 transition-all duration-700 ease-in-out z-10 opacity-0 -translate-x-8 pointer-events-none">
+                <div class="flex items-center justify-between mb-4">
+                    <h1 class="text-2xl font-bold tracking-tight text-white">Create Account</h1>
+                    <a href="Homepage.html" class="text-[11px] font-semibold text-orange-100 hover:text-white underline underline-offset-2">
+                        &larr; Home
+                    </a>
+                </div>
+                
+                <form id="desktop-signup-form" class="space-y-3" novalidate>
+                    <div class="relative group">
+                        <div class="flex items-center border-b border-white/30 group-focus-within:border-white/85 transition-colors pb-1.5">
+                            <i data-lucide="user" class="w-4 h-4 text-orange-100 group-focus-within:text-white transition-colors mr-3 shrink-0"></i>
+                            <input 
+                                type="text" 
+								maxlength="20"
+                                id="signup-name" 
+                                placeholder="Full Name" 
+                                required
+                                class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="relative group">
+                        <div class="flex items-center border-b border-white/30 group-focus-within:border-white/85 transition-colors pb-1.5">
+                            <i data-lucide="phone" class="w-4 h-4 text-orange-100 group-focus-within:text-white transition-colors mr-3 shrink-0"></i>
+                            <input 
+                                type="tel" 
+                                id="signup-mobile" 
+                                placeholder="Mobile Number (e.g. 017XXXXXXXX)" 
+                                required
+                                class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="relative group">
+                        <div class="flex items-center border-b border-white/30 group-focus-within:border-white/85 transition-colors pb-1.5">
+                            <i data-lucide="mail" class="w-4 h-4 text-orange-100 group-focus-within:text-white transition-colors mr-3 shrink-0"></i>
+                            <input 
+                                type="email" 
+                                id="signup-email" 
+                                placeholder="Email Address" 
+                                required
+                                class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Address Details: Division -> District -> Upazila/City Corp -> Area -->
+                    <div class="pt-1">
+                        <span class="block text-[11px] font-medium uppercase tracking-wider text-orange-100 mb-1.5">Address</span>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-1.5">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-orange-100 mr-2 shrink-0"></i>
+                                <select id="division" required class="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer">
+                                    <option value="">Select Division</option>
+                                </select>
+                            </div>
+
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-1.5">
+                                <i data-lucide="map" class="w-3.5 h-3.5 text-orange-100 mr-2 shrink-0"></i>
+                                <select id="district" required class="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer">
+                                    <option value="">Select District</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 mt-2.5">
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-1.5">
+                                <i data-lucide="navigation" class="w-3.5 h-3.5 text-orange-100 mr-2 shrink-0"></i>
+                                <select id="upazila" required class="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer">
+                                    <option value="">Select Upazila</option>
+                                </select>
+                            </div>
+
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-1.5">
+                                <i data-lucide="compass" class="w-3.5 h-3.5 text-orange-100 mr-2 shrink-0"></i>
+                                <select id="area" required class="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer">
+                                    <option value="">Select Area</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mt-2.5">
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-1.5">
+                                <i data-lucide="home" class="w-3.5 h-3.5 text-orange-100 mr-2 shrink-0"></i>
+                                <input 
+                                    type="text" 
+									maxlength="100"
+                                    id="house-road" 
+                                    placeholder="House & Road No." 
+                                    required
+                                    class="w-full bg-transparent text-xs text-white placeholder-orange-200/75 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative group pt-1">
+                        <div class="flex items-center border-b border-white/30 group-focus-within:border-white/85 transition-colors pb-1.5">
+                            <i data-lucide="lock" class="w-4 h-4 text-orange-100 group-focus-within:text-white transition-colors mr-3 shrink-0"></i>
+                            <input 
+                                type="password" 
+                                id="signup-password" 
+                                placeholder="Create Password" 
+                                required
+                                class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                            />
+                            <button 
+                                type="button" 
+                                data-toggle-password="signup-password"
+                                aria-label="Toggle password visibility"
+                                class="text-orange-100 hover:text-white transition-colors ml-2 focus:outline-none p-1"
+                            >
+                                <i data-lucide="eye-off" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="relative group">
+                        <div class="flex items-center border-b border-white/30 group-focus-within:border-white/85 transition-colors pb-1.5">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-orange-100 group-focus-within:text-white transition-colors mr-3 shrink-0"></i>
+                            <input 
+                                type="password" 
+                                id="signup-repassword" 
+                                placeholder="Re-enter Password" 
+                                required
+                                class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                            />
+                            <button 
+                                type="button" 
+                                data-toggle-password="signup-repassword"
+                                aria-label="Toggle password visibility"
+                                class="text-orange-100 hover:text-white transition-colors ml-2 focus:outline-none p-1"
+                            >
+                                <i data-lucide="eye-off" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button 
+                            type="submit" 
+                            class="w-full py-2.5 px-6 rounded-full bg-white/[0.16] hover:bg-white/[0.26] active:scale-[0.99] border border-white/30 hover:border-white/50 text-sm font-semibold text-white tracking-wide shadow-[0_4px_20px_rgba(124,45,18,0.35),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all duration-300 cursor-pointer"
+                        >
+                            Sign Up
+                        </button>
+                    </div>
+                </form>
+
+                <div class="mt-3.5 text-center">
+                    <p class="text-[11px] text-orange-100">
+                        Already have an account? 
+                        <button type="button" id="to-signin-link" class="text-white font-semibold underline decoration-white/60 hover:decoration-white underline-offset-2 ml-0.5 cursor-pointer transition-colors">
+                            Login
+                        </button>
+                    </p>
+                </div>
+            </div>
+
+            <!-- SLIDING OVERLAY PANEL (Orange Gradient) -->
+            <div id="desktop-overlay-container" class="absolute top-0 left-1/2 w-1/2 h-full overflow-hidden transition-transform duration-700 ease-in-out z-30">
+                <div id="overlay-seam" class="absolute inset-y-0 left-0 w-[1.5px] bg-gradient-to-b from-white/15 via-white/45 to-white/15 z-20 transition-all duration-700"></div>
+
+                <div id="desktop-overlay-track" class="relative -left-full w-[200%] h-full bg-gradient-to-br from-orange-500/95 via-orange-600/95 to-orange-800/95 backdrop-blur-xl transition-transform duration-700 ease-in-out flex">
+                    
+                    <div class="w-1/2 h-full flex flex-col justify-center items-start px-12 text-left relative">
+                        <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.12)_0%,transparent_55%)]"></div>
+                        <h2 class="text-3xl font-extrabold uppercase tracking-tight leading-[1.12] text-white mb-3">
+                            WELCOME<br>BACK!
+                        </h2>
+                        <p class="text-xs text-orange-100 leading-relaxed max-w-[230px] mb-7">
+                            To keep connected with us please login with your info.
+                        </p>
+                        <button 
+                            type="button" 
+                            id="overlay-signin-btn"
+                            class="inline-flex items-center gap-2 py-2.5 px-6 rounded-full bg-white/[0.15] hover:bg-white/[0.25] active:scale-[0.98] border border-white/30 hover:border-white/50 text-xs font-semibold text-white tracking-wide shadow-[0_4px_18px_rgba(124,45,18,0.35),inset_0_1px_0_rgba(255,255,255,0.25)] transition-all duration-300 cursor-pointer group"
+                        >
+                            <span class="transition-transform duration-300 group-hover:-translate-x-0.5">&larr;</span>
+                            <span>Login</span>
+                        </button>
+                    </div>
+
+                    <div class="w-1/2 h-full flex flex-col justify-center items-start px-12 text-left relative">
+                        <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(100deg,rgba(255,255,255,0.14)_0%,rgba(255,255,255,0.03)_45%,transparent_80%)]"></div>
+                        <h2 class="text-3xl font-extrabold uppercase tracking-tight leading-[1.12] text-white mb-3">
+                            HELLO,<br>SHOPPERS!
+                        </h2>
+                        <p class="text-xs text-orange-100 leading-relaxed max-w-[230px] mb-7">
+                            Enter your details and start your shopping journey with us.
+                        </p>
+                        <button 
+                            type="button" 
+                            id="overlay-signup-btn"
+                            class="inline-flex items-center gap-2 py-2.5 px-6 rounded-full bg-white/[0.15] hover:bg-white/[0.25] active:scale-[0.98] border border-white/30 hover:border-white/50 text-xs font-semibold text-white tracking-wide shadow-[0_4px_18px_rgba(124,45,18,0.35),inset_0_1px_0_rgba(255,255,255,0.25)] transition-all duration-300 cursor-pointer group"
+                        >
+                            <span>Create Account</span>
+                            <span class="transition-transform duration-300 group-hover:translate-x-0.5">&rarr;</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MOBILE RESPONSIVE VIEW (< 768px)           -->
+        <!-- ========================================== -->
+        <div class="md:hidden flex flex-col">
+            <div class="p-6 sm:p-8">
+                <div id="mobile-signin-box" class="transition-all duration-300">
+                    <div class="flex items-center justify-between mb-6">
+                        <h1 class="text-2xl font-bold text-white">Login</h1>
+                        <a href="Homepage.html" class="text-xs font-semibold text-orange-100 hover:text-white underline underline-offset-2">
+                            &larr; Home
+                        </a>
+                    </div>
+                    <form id="mobile-login-form" class="space-y-5" novalidate>
+                        <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2.5">
+                            <i data-lucide="phone" class="w-4 h-4 text-orange-100 mr-3 shrink-0"></i>
+                            <input 
+                                type="tel" 
+                                id="m-login-mobile" 
+                                placeholder="Mobile Number (e.g. 017XXXXXXXX)" 
+                                required
+                                class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                            />
+                        </div>
+
+                        <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2.5">
+                            <i data-lucide="lock" class="w-4 h-4 text-orange-100 mr-3 shrink-0"></i>
+                            <input 
+                                type="password" 
+                                id="m-login-password" 
+                                placeholder="••••••••••••" 
+                                required
+                                class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none tracking-widest"
+                            />
+                            <button 
+                                type="button" 
+                                data-toggle-password="m-login-password"
+                                aria-label="Toggle password visibility"
+                                class="text-orange-100 hover:text-white p-1.5 ml-1"
+                            >
+                                <i data-lucide="eye-off" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit" class="w-full py-3 px-6 rounded-full bg-white/[0.16] hover:bg-white/[0.26] border border-white/30 text-sm font-semibold text-white shadow-lg transition-all">
+                                Login
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="mt-5 text-center space-y-2">
+                        <p class="text-xs text-orange-100">
+                            Don't have an account? 
+                            <button type="button" id="m-to-signup" class="text-white font-semibold underline underline-offset-2 ml-1">Sign Up</button>
+                        </p>
+                        <div>
+                            <a 
+                                href="OPT Gen.html" 
+                                data-forgot-password 
+                                class="text-xs text-orange-100 hover:text-white"
+                            >
+                                Forgot Password?
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="mobile-signup-box" class="hidden transition-all duration-300">
+                    <div class="flex items-center justify-between mb-5">
+                        <h1 class="text-2xl font-bold text-white">Create Account</h1>
+                        <a href="Homepage.html" class="text-xs font-semibold text-orange-100 hover:text-white underline underline-offset-2">
+                            &larr; Home
+                        </a>
+                    </div>
+                    <form id="mobile-signup-form" class="space-y-3.5" novalidate>
+                        <div class="relative group">
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                <i data-lucide="user" class="w-4 h-4 text-orange-100 mr-3 shrink-0"></i>
+                                <input 
+                                    type="text" 
+									maxlength="20"
+                                    id="m-signup-name" 
+                                    placeholder="Full Name" 
+                                    required
+                                    class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="relative group">
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                <i data-lucide="phone" class="w-4 h-4 text-orange-100 mr-3 shrink-0"></i>
+                                <input 
+                                    type="tel" 
+                                    id="m-signup-mobile" 
+                                    placeholder="Mobile Number (e.g. 017XXXXXXXX)" 
+                                    required
+                                    class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="relative group">
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                <i data-lucide="mail" class="w-4 h-4 text-orange-100 mr-3 shrink-0"></i>
+                                <input 
+                                    type="email" 
+                                    id="m-signup-email" 
+                                    placeholder="Email Address" 
+                                    required
+                                    class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="pt-1 space-y-2.5">
+                            <span class="block text-[11px] font-medium uppercase tracking-wider text-orange-100">Address</span>
+                            
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                    <i data-lucide="map-pin" class="w-4 h-4 text-orange-100 mr-2.5 shrink-0"></i>
+                                    <select id="m-division" required class="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer">
+                                        <option value="">Select Division</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                    <i data-lucide="map" class="w-4 h-4 text-orange-100 mr-2.5 shrink-0"></i>
+                                    <select id="m-district" required class="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer">
+                                        <option value="">Select District</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                    <i data-lucide="navigation" class="w-4 h-4 text-orange-100 mr-2.5 shrink-0"></i>
+                                    <select id="m-upazila" required class="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer">
+                                        <option value="">Select Upazila</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                    <i data-lucide="compass" class="w-4 h-4 text-orange-100 mr-2.5 shrink-0"></i>
+                                    <select id="m-area" required class="w-full bg-transparent text-xs text-white focus:outline-none cursor-pointer">
+                                        <option value="">Select Area</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                <i data-lucide="home" class="w-4 h-4 text-orange-100 mr-2.5 shrink-0"></i>
+                                <input 
+                                    type="text" 
+									maxlength="100"
+                                    id="m-house-road" 
+                                    placeholder="House & Road No." 
+                                    required
+                                    class="w-full bg-transparent text-xs text-white placeholder-orange-200/75 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="relative group pt-1">
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                <i data-lucide="lock" class="w-4 h-4 text-orange-100 mr-3 shrink-0"></i>
+                                <input 
+                                    type="password" 
+                                    id="m-signup-password" 
+                                    placeholder="Create Password" 
+                                    required
+                                    class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                                />
+                                <button 
+                                    type="button" 
+                                    data-toggle-password="m-signup-password"
+                                    aria-label="Toggle password visibility"
+                                    class="text-orange-100 hover:text-white p-1.5 ml-1"
+                                >
+                                    <i data-lucide="eye-off" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="relative group">
+                            <div class="flex items-center border-b border-white/30 focus-within:border-white/85 transition-colors pb-2">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-orange-100 mr-3 shrink-0"></i>
+                                <input 
+                                    type="password" 
+                                    id="m-signup-repassword" 
+                                    placeholder="Re-enter Password" 
+                                    required
+                                    class="w-full bg-transparent text-sm text-white placeholder-orange-200/75 focus:outline-none"
+                                />
+                                <button 
+                                    type="button" 
+                                    data-toggle-password="m-signup-repassword"
+                                    aria-label="Toggle password visibility"
+                                    class="text-orange-100 hover:text-white p-1.5 ml-1"
+                                >
+                                    <i data-lucide="eye-off" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit" class="w-full py-3 px-6 rounded-full bg-white/[0.16] hover:bg-white/[0.26] border border-white/30 text-sm font-semibold text-white shadow-lg transition-all">
+                                Sign Up
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="mt-5 text-center">
+                        <p class="text-xs text-orange-100">
+                            Already have an account? 
+                            <button type="button" id="m-to-signin" class="text-white font-semibold underline underline-offset-2 ml-1">Login</button>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-white/20 bg-orange-950/20 p-7 sm:p-8 text-center">
+                <div id="mobile-banner-signin">
+                    <h2 class="text-xl font-extrabold uppercase tracking-tight text-white mb-2">HELLO, SHOPPERS!</h2>
+                    <p class="text-xs text-orange-100 max-w-xs mx-auto mb-5">Enter your details and start your shopping journey with us.</p>
+                    <button type="button" id="m-banner-signup-btn" class="inline-flex items-center gap-2 py-2.5 px-6 rounded-full bg-white/[0.15] border border-white/30 text-xs font-semibold text-white">
+                        <span>Create Account</span>
+                        <span>&rarr;</span>
+                    </button>
+                </div>
+
+                <div id="mobile-banner-signup" class="hidden">
+                    <h2 class="text-xl font-extrabold uppercase tracking-tight text-white mb-2">WELCOME BACK!</h2>
+                    <p class="text-xs text-orange-100 max-w-xs mx-auto mb-5">To keep connected with us please login with your info.</p>
+                    <button type="button" id="m-banner-signin-btn" class="inline-flex items-center gap-2 py-2.5 px-6 rounded-full bg-white/[0.15] border border-white/30 text-xs font-semibold text-white">
+                        <span>&larr;</span>
+                        <span>Login</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Interactive Logic, Location Hierarchy & Homepage Connection -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            const FORGOT_PASSWORD_URL = 'OPT Gen.html';
+            const HOME_PAGE_URL = 'Homepage.html';
+
+            function showToast(title, message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                
+                const borderAccent = type === 'success' 
+                    ? 'border-emerald-300/60' 
+                    : type === 'error' 
+                        ? 'border-rose-300/60' 
+                        : 'border-orange-200/50';
+
+                const iconName = type === 'success' 
+                    ? 'check-circle-2' 
+                    : type === 'error' 
+                        ? 'alert-circle' 
+                        : 'sparkles';
+
+                const iconColor = type === 'success' 
+                    ? 'text-emerald-300' 
+                    : type === 'error' 
+                        ? 'text-rose-300' 
+                        : 'text-orange-100';
+
+                toast.className = `pointer-events-auto flex items-start gap-3 w-80 max-w-[90vw] p-3.5 rounded-xl bg-gradient-to-r from-orange-700/95 to-amber-800/95 text-white backdrop-blur-xl border ${borderAccent} shadow-2xl transform transition-all duration-300 translate-x-full opacity-0`;
+                toast.innerHTML = `
+                    <i data-lucide="${iconName}" class="w-5 h-5 ${iconColor} shrink-0 mt-0.5"></i>
+                    <div class="flex-1 text-left">
+                        <h4 class="text-xs font-bold text-white tracking-wide">${title}</h4>
+                        <p class="text-[11px] text-orange-100 mt-0.5 leading-relaxed">${message}</p>
+                    </div>
+                `;
+
+                container.appendChild(toast);
+                lucide.createIcons({ nodes: [toast] });
+
+                requestAnimationFrame(() => {
+                    toast.classList.remove('translate-x-full', 'opacity-0');
+                });
+
+                setTimeout(() => {
+                    toast.classList.add('translate-x-full', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3500);
+            }
+
+            const defaultAreas = ["Sadar Area", "Pourashava", "Station Road", "Bazar Area", "College Para", "Hospital Road"];
+
+            function sortAlpha(arr) {
+                return [...new Set(arr.map(item => item.trim()))].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+            }
+
+            function buildDistrictMap(upazilaList, customAreasMap = {}) {
+                const map = {};
+                upazilaList.forEach(upz => {
+                    const areas = customAreasMap[upz] || [...defaultAreas, `${upz} Central`, `${upz} South`, `${upz} North`];
+                    map[upz] = sortAlpha(areas);
+                });
+                return map;
+            }
+
+            const rawLocationHierarchy = {
+                "Dhaka": {
+                    "Dhaka": {
+                        "Dhaka North City Corporation": [
+                            "Uttara Sector 01", "Uttara Sector 02", "Uttara Sector 03", "Uttara Sector 04", "Uttara Sector 05", "Uttara Sector 06", "Uttara Sector 07",
+                            "Uttara Sector 08", "Uttara Sector 09", "Uttara Sector 10", "Uttara Sector 11", "Uttara Sector 12", "Uttara Sector 13", "Uttara Sector 14",
+                            "Uttara Sector 15", "Uttara Sector 16", "Uttara Sector 17", "Uttara Sector 18",
+                            "Azampur", "Abdullahpur", "Diabari", "Dakshin Khan", "Uttar Khan", "Khilkhet", "Nikunja-1",
+                            "Nikunja-2", "Bimanbandar", "Mirpur-1", "Mirpur-2", "Mirpur-6", "Mirpur-7", "Mirpur-10",
+                            "Mirpur-11", "Mirpur-12", "Mirpur-13", "Mirpur-14", "Pallabi", "Rupnagar", "Darus Salam",
+                            "Shah Ali", "Gabtoli", "Kafrul", "Ibrahimpur", "Kachukhet", "Bhashantek", "Sher-e-Bangla Nagar",
+                            "Agargaon", "Mohammadpur Housing Society", "Lalmatia", "Tajmahal Road", "Shyamoli", "Adabor",
+                            "Bosila", "Chand Mia Housing", "Nabi Nagar", "PC Culture Housing", "Tejgaon Industrial Area",
+                            "Farmgate", "Tejgaon College Area", "Nakhalpara", "Indira Road", "Karwan Bazar", "Mohakhali",
+                            "Mohakhali DOHS", "Gulshan-1", "Gulshan-2", "Niketan", "Banani", "Banani DOHS", "Baridhara",
+                            "Baridhara DOHS", "Badda", "Shahjadpur", "Merul Badda", "Rampura", "Banasree (North)", "Hatirjheel"
+                        ],
+                        "Dhaka South City Corporation": [
+                            "Dhanmondi R/A", "Satmasjid Road", "Shankar", "Jhigatala", "Kalabagan", "Green Road",
+                            "Sukrabad", "Rayerbazar", "Hazaribagh", "New Market", "Nilkhet", "Elephant Road", "Azimpur",
+                            "Palashi", "Shahbagh", "Ramna", "Kakrail", "Segunbagicha", "Paltan", "Motijheel C/A",
+                            "Arambagh", "Fakirapool", "Dilkusha", "Rajarbagh", "Shantinagar", "Malibagh", "Mouchak",
+                            "Banasree (South)", "Khilgaon", "Goran", "Sabujbagh", "Basabo", "Mugda", "Lalbagh",
+                            "Chowkbazar", "Islampur", "Kamrangirchar", "Bangshal", "Kotwali", "Sadarghat", "Sutrapur",
+                            "Wari", "Gendaria", "Jatrabari", "Dholaipar", "Dania", "Matuail", "Signboard", "Konapara",
+                            "Shonir Akhra", "Demra", "Staff Quarter", "Kadamtali", "Shyampur", "Postogola", "Jurain"
+                        ],
+                        "Savar": ["Savar Bazar", "Ashulia", "DEPZ", "Hemayetpur", "Nobinagar", "Radio Colony", "Jahangirnagar Area", "Zirabo", "Baipail"],
+                        "Dhamrai": ["Dhamrai Pourashava", "Islampur", "Kulla", "Sutipara", "Rowail", "Gangutia", "Kushura"],
+                        "Dohar": ["Joypara", "Mahmudpur", "Kushumhati", "Narisha", "Muksudpur", "Bilashpur"],
+                        "Keraniganj": ["Kaliganj", "Zinzira", "Hasnabad", "Aganagar", "Shakta", "Konda", "Teghoria", "Ruhitpur", "Abdullahpur"],
+                        "Nawabganj": ["Nawabganj Sadar", "Bandura", "Galimpur", "Hasnabad", "Churain", "Boxnagar", "Agla", "Barrah"]
+                    },
+                    "Faridpur": buildDistrictMap(["Alfadanga", "Bhanga", "Boalmari", "Charbhadrasan", "Faridpur Sadar", "Madhukhali", "Nagarkanda", "Sadarpur", "Saltha"], {
+                        "Faridpur Sadar": ["Goalchamot", "Alipur", "Komarpur", "Ambikapur", "Char Madhabdia", "Kanaipur", "Majchar", "Bishnupur"]
+                    }),
+                    "Gazipur": buildDistrictMap(["Gazipur Sadar", "Kaliakair", "Kaliganj", "Kapasia", "Sreepur", "Tongi"], {
+                        "Tongi": ["Tongi Bazar", "Cherag Ali", "Mill Gate", "Station Road", "Ershad Nagar", "Boro Bari"],
+                        "Gazipur Sadar": ["Joydebpur", "Chowrasta", "Shib Bari", "Rajendrapur", "Konabari", "Kashimpur"],
+                        "Kaliakair": ["Kaliakair Pourashava", "Chandra", "Safipur", "Mouchak", "Fulbari"]
+                    }),
+                    "Gopalganj": buildDistrictMap(["Gopalganj Sadar", "Kashiani", "Kotalipara", "Muksudpur", "Tungipara"]),
+                    "Kishoreganj": buildDistrictMap(["Austagram", "Bajitpur", "Bhairab", "Hossainpur", "Itna", "Karimganj", "Katiadi", "Kishoreganj Sadar", "Kuliarchar", "Mithamain", "Nikli", "Pakundia", "Tarail"]),
+                    "Madaripur": buildDistrictMap(["Kalkini", "Madaripur Sadar", "Rajoir", "Shibchar"]),
+                    "Manikganj": buildDistrictMap(["Daulatpur", "Ghior", "Harirampur", "Manikganj Sadar", "Saturia", "Shivalaya", "Singair"]),
+                    "Munshiganj": buildDistrictMap(["Gazaria", "Louhajang", "Munshiganj Sadar", "Sirajdikhan", "Sreenagar", "Tongibari"]),
+                    "Narayanganj": buildDistrictMap(["Araihazar", "Bandar", "Narayanganj Sadar", "Rupganj", "Sonargaon"], {
+                        "Narayanganj Sadar": ["Chashara", "Tanbazar", "Deobhog", "Fatullah", "Siddhirganj", "Signboard", "Cultura"],
+                        "Rupganj": ["Bhulta", "Gausia", "Kanchan", "Tarabo", "Purbachal Sector"]
+                    }),
+                    "Narsingdi": buildDistrictMap(["Belabo", "Manohardi", "Narsingdi Sadar", "Palash", "Raipura", "Shibpur"]),
+                    "Rajbari": buildDistrictMap(["Baliakandi", "Goalanda", "Kalukhali", "Pangsha", "Rajbari Sadar"]),
+                    "Shariatpur": buildDistrictMap(["Bhedarganj", "Damudya", "Gosairhat", "Naria", "Shariatpur Sadar", "Zanjira"]),
+                    "Tangail": buildDistrictMap(["Basail", "Bhuapur", "Delduar", "Dhanbari", "Ghatail", "Gopalpur", "Kalihati", "Madhupur", "Mirzapur", "Nagarpur", "Sakhipur", "Tangail Sadar"])
+                },
+                "Chattogram": {
+                    "Chattogram": buildDistrictMap(["Agrabad", "Nasirabad", "Pahartali", "Patenga", "Anwara", "Banshkhali", "Boalkhali", "Chandanaish", "Fatikchhari", "Hathazari", "Lohagara", "Mirsharai", "Patiya", "Rangunia", "Raozan", "Sandwip", "Satkania", "Sitakunda"], {
+                        "Agrabad": ["Agrabad C/A", "Choumuhani", "Badamtali", "CGO Building Area", "Pathantooly", "Majhirghat"],
+                        "Nasirabad": ["Nasirabad Housing Society", "GEC Circle", "2 No. Gate", "Muradpur", "Baddarhat", "Sholoshahar", "Panchlaish"],
+                        "Patiya": ["Patiya Pourashava", "Modunaghat", "Shikalbaha", "Kachuai", "Haidgaon"],
+                        "Hathazari": ["Hathazari Pourashava", "University Gate", "Aman Bazar", "Nazirhat", "Fatehabad"],
+                        "Sitakunda": ["Sitakunda Bazar", "Kumira", "Bhatiari", "Barabkunda", "Faujdarhat"]
+                    }),
+                    "Cox's Bazar": buildDistrictMap(["Chakaria", "Cox's Bazar Sadar", "Kutubdia", "Maheshkhali", "Pekua", "Ramu", "Teknaf", "Ukhiya"], {
+                        "Cox's Bazar Sadar": ["Kolatoli", "Sugandha", "Laboni Point", "Baharchhara", "Jhawtala", "Link Road"]
+                    }),
+                    "Cumilla": buildDistrictMap(["Barura", "Brahmanpara", "Burichang", "Chandina", "Chauddagram", "Cumilla Adarsha Sadar", "Cumilla Sadar Dakshin", "Daudkandi", "Debidwar", "Homna", "Laksam", "Lalmai", "Meghna", "Monohorgonj", "Muradnagar", "Nangalkot", "Titas"], {
+                        "Cumilla Adarsha Sadar": ["Kandirpar", "Tomchom Bridge", "Court Bari", "Racecourse", "Jhautala", "Paduar Bazar"]
+                    }),
+                    "Bandarban": buildDistrictMap(["Ali Kadam", "Bandarban Sadar", "Lama", "Naikhongchhari", "Rowangchhari", "Ruma", "Thanchi"]),
+                    "Brahmanbaria": buildDistrictMap(["Akhaura", "Ashuganj", "Bancharampur", "Bijoynagar", "Brahmanbaria Sadar", "Kasba", "Nabinagar", "Nasirnagar", "Sarail"]),
+                    "Chandpur": buildDistrictMap(["Chandpur Sadar", "Faridganj", "Haimchar", "Haziganj", "Kachua", "Matlab Dakshin", "Matlab Uttar", "Shahrasti"]),
+                    "Feni": buildDistrictMap(["Chhagalnaiya", "Daganbhuiyan", "Feni Sadar", "Fulgazi", "Parshuram", "Sonagazi"]),
+                    "Khagrachhari": buildDistrictMap(["Dighinala", "Guimara", "Khagrachhari Sadar", "Lakshmichhari", "Mahalchhari", "Manikchhari", "Matiranga", "Panchhari", "Ramgarh"]),
+                    "Lakshmipur": buildDistrictMap(["Kamalnagar", "Lakshmipur Sadar", "Raipur", "Ramganj", "Ramgati"]),
+                    "Noakhali": buildDistrictMap(["Begumganj", "Chatkhil", "Companiganj", "Hatiya", "Kabirhat", "Noakhali Sadar", "Senbagh", "Sonaimuri", "Subarnachar"], {
+                        "Begumganj": ["Chowmuhani", "Begumganj Pourashava", "Joyag", "Durgapur", "Eklashpur"]
+                    }),
+                    "Rangamati": buildDistrictMap(["Bagaichhari", "Barkal", "Belaichhari", "Juraichhari", "Kaptai", "Kawkhali", "Langadu", "Naniarchar", "Rajasthali", "Rangamati Sadar"])
+                },
+                "Rajshahi": {
+                    "Rajshahi": buildDistrictMap(["Bagha", "Bagmara", "Boalia", "Charghat", "Durgapur", "Godagari", "Motihar", "Mohanpur", "Paba", "Puthia", "Tanore"], {
+                        "Paba": ["Nowhata", "Katakhali", "Harian", "Damkur", "Parila"],
+                        "Boalia": ["Shaheb Bazar", "Alupatti", "Ghoramara", "Kadirganj", "Ranibazar"]
+                    }),
+                    "Bogura": buildDistrictMap(["Adamdighi", "Bogura Sadar", "Dhunat", "Dhupchanchia", "Gabtali", "Kahaloo", "Nandigram", "Sariakandi", "Shajahanpur", "Sherpur", "Shibganj", "Sonatola"], {
+                        "Bogura Sadar": ["Satmatha", "Sherpur Road", "Thanthania", "Charmatha", "Malotinagar", "Sutiapur"]
+                    }),
+                    "Chapainawabganj": buildDistrictMap(["Bholahat", "Chapainawabganj Sadar", "Gomastapur", "Nachole", "Shibganj"]),
+                    "Joypurhat": buildDistrictMap(["Akkelpur", "Joypurhat Sadar", "Kalai", "Khetlal", "Panchbibi"]),
+                    "Naogaon": buildDistrictMap(["Atrai", "Badalgachhi", "Dhamoirhat", "Manda", "Mohadevpur", "Naogaon Sadar", "Niamatpur", "Patnitala", "Porsha", "Raninagar", "Sapahar"]),
+                    "Natore": buildDistrictMap(["Bagatipara", "Baraigram", "Gurudaspur", "Lalpur", "Natore Sadar", "Naldanga"]),
+                    "Pabna": buildDistrictMap(["Atgharia", "Bera", "Bhangura", "Chatmohar", "Faridpur", "Ishwardi", "Pabna Sadar", "Santhia", "Sujanagar"]),
+                    "Sirajganj": buildDistrictMap(["Belkuchi", "Chauhali", "Kamarkhanda", "Kazipur", "Raiganj", "Shahjadpur", "Sirajganj Sadar", "Tarash", "Ullapara"])
+                },
+                "Khulna": {
+                    "Khulna": buildDistrictMap(["Batiaghata", "Dacope", "Dumuria", "Koyra", "Paikgachha", "Phultala", "Rupsha", "Terokhada"], {
+                        "Dumuria": ["Dumuria Bazar", "Shukhsagar", "Guthia", "Maguraghona", "Raghunathpur"]
+                    }),
+                    "Jashore": buildDistrictMap(["Abhaynagar", "Bagherpara", "Chaugachha", "Jashore Sadar", "Jhikargachha", "Keshabpur", "Manirampur", "Sharsha"], {
+                        "Jashore Sadar": ["Chanchra", "Monihar", "Railgate", "Arabpur", "Upashahar", "Benapole Road"]
+                    }),
+                    "Bagerhat": buildDistrictMap(["Bagerhat Sadar", "Chitalmari", "Fakirhat", "Kachua", "Mollahat", "Mongla", "Morrelganj", "Rampal", "Sharankhola"]),
+                    "Chuadanga": buildDistrictMap(["Alamdanga", "Chuadanga Sadar", "Damurhuda", "Jibannagar"]),
+                    "Jhenaidah": buildDistrictMap(["Harinakundu", "Jhenaidah Sadar", "Kaliganj", "Kotchandpur", "Maheshpur", "Shailkupa"]),
+                    "Kushtia": buildDistrictMap(["Bheramara", "Daulatpur", "Khoksa", "Kumarkhali", "Kushtia Sadar", "Mirpur"]),
+                    "Magura": buildDistrictMap(["Magura Sadar", "Mohammadpur", "Shalikha", "Sreepur"]),
+                    "Meherpur": buildDistrictMap(["Gangni", "Meherpur Sadar", "Mujibnagar"]),
+                    "Narail": buildDistrictMap(["Kalia", "Lohagara", "Narail Sadar"]),
+                    "Satkhira": buildDistrictMap(["Assasuni", "Debhata", "Kalaroa", "Kaliganj", "Satkhira Sadar", "Shyamnagar", "Tala"])
+                },
+                "Barishal": {
+                    "Barishal": buildDistrictMap(["Agailjhara", "Babuganj", "Bakerganj", "Banaripara", "Barishal Sadar", "Gaurnadi", "Hizla", "Mehendiganj", "Muladi", "Wazirpur"], {
+                        "Barishal Sadar": ["Nathullabad", "Rupatali", "Band Road", "Chawk Bazar", "Kashipur", "Amtala"]
+                    }),
+                    "Barguna": buildDistrictMap(["Amtali", "Bamna", "Barguna Sadar", "Betagi", "Patharghata", "Taltali"]),
+                    "Bhola": buildDistrictMap(["Bhola Sadar", "Burhanuddin", "Char Fasson", "Daulatkhan", "Lalmohan", "Manpura", "Tazumuddin"]),
+                    "Jhalokathi": buildDistrictMap(["Jhalokathi Sadar", "Kathalia", "Nalchity", "Rajapur"]),
+                    "Patuakhali": buildDistrictMap(["Bauphal", "Dashmina", "Dumki", "Galachipa", "Kalapara", "Mirzaganj", "Patuakhali Sadar", "Rangabali"]),
+                    "Pirojpur": buildDistrictMap(["Bhandaria", "Indurkani", "Kawkhali", "Mathbaria", "Nazirpur", "Nesarabad (Swarupkathi)", "Pirojpur Sadar"])
+                },
+                "Sylhet": {
+                    "Sylhet": buildDistrictMap(["Balaganj", "Beanibazar", "Bishwanath", "Companiganj", "Dakshin Surma", "Fenchuganj", "Golapganj", "Gowainghat", "Jaintiapur", "Kanaighat", "Osmani Nagar", "Sylhet Sadar", "Zakiganj"], {
+                        "Sylhet Sadar": ["Zindabazar", "Amberkhana", "Uposhohor", "Subidbazar", "Tilagor", "Shibgonj", "Mirabazar"]
+                    }),
+                    "Habiganj": buildDistrictMap(["Ajmiriganj", "Bahubal", "Baniachong", "Chunarughat", "Habiganj Sadar", "Lakhai", "Madhabpur", "Nabiganj", "Shaistaganj"]),
+                    "Moulvibazar": buildDistrictMap(["Barlekha", "Juri", "Kamalganj", "Kulaura", "Moulvibazar Sadar", "Rajnagar", "Sreemangal"], {
+                        "Sreemangal": ["Sreemangal Town", "Station Road", "Bhanugachh Road", "Lawachara Area", "Kalighat"]
+                    }),
+                    "Sunamganj": buildDistrictMap(["Bishwamvarpur", "Chhatak", "Derai", "Dharamapasha", "Dowarabazar", "Jagannathpur", "Jamalganj", "Shalla", "Sunamganj Sadar", "Tahirpur"])
+                },
+                "Rangpur": {
+                    "Rangpur": buildDistrictMap(["Badarganj", "Gangachara", "Kaunia", "Mithapukur", "Pirgachha", "Pirganj", "Rangpur Sadar", "Taraganj"], {
+                        "Rangpur Sadar": ["Jahaj Company More", "Payra Chattar", "Modern More", "Lalbagh", "Dhap", "Kamarpara"]
+                    }),
+                    "Dinajpur": buildDistrictMap(["Birampur", "Birganj", "Biral", "Bochaganj", "Chirirbandar", "Dinajpur Sadar", "Fulbari", "Ghoraghat", "Hakimpur", "Kaharole", "Khansama", "Nawabganj", "Parbatipur"]),
+                    "Gaibandha": buildDistrictMap(["Fulchhari", "Gaibandha Sadar", "Gobindaganj", "Palashbari", "Sadullapur", "Saghata", "Sundarganj"]),
+                    "Kurigram": buildDistrictMap(["Bhurungamari", "Char Rajibpur", "Chilmari", "Fulbari", "Kurigram Sadar", "Nageshwari", "Rajarhat", "Raomari", "Ulipur"]),
+                    "Lalmonirhat": buildDistrictMap(["Aditmari", "Hatibandha", "Kaliganj", "Lalmonirhat Sadar", "Patgram"]),
+                    "Nilphamari": buildDistrictMap(["Dimla", "Domar", "Jaldhaka", "Kishoreganj", "Nilphamari Sadar", "Saidpur"], {
+                        "Saidpur": ["Saidpur Pourashava", "Cantonment Area", "Airport Road", "Kamarpara"]
+                    }),
+                    "Panchagarh": buildDistrictMap(["Atwari", "Boda", "Debiganj", "Panchagarh Sadar", "Tetulia"]),
+                    "Thakurgaon": buildDistrictMap(["Baliadangi", "Haripur", "Pirganj", "Ranisankail", "Thakurgaon Sadar"])
+                },
+                "Mymensingh": {
+                    "Mymensingh": buildDistrictMap(["Bhaluka", "Dhobaura", "Fulbaria", "Gaffargaon", "Gauripur", "Haluaghat", "Ishwarganj", "Muktagachha", "Mymensingh Sadar", "Nandail", "Phulpur", "Tarakanda", "Trishal"], {
+                        "Mymensingh Sadar": ["Ganginarpar", "Charpara", "Town Hall", "Maskanda", "Kachijhuli", "Boro Bazar"]
+                    }),
+                    "Jamalpur": buildDistrictMap(["Bakshiganj", "Dewanganj", "Islampur", "Jamalpur Sadar", "Madarganj", "Melandaha", "Sarishabari"]),
+                    "Netrokona": buildDistrictMap(["Atpara", "Barhatta", "Durgapur", "Kalmakanda", "Kendua", "Khaliajuri", "Madan", "Mohanganj", "Netrokona Sadar", "Purbadhala"]),
+                    "Sherpur": buildDistrictMap(["Jhenaigati", "Nakla", "Nalitabari", "Sherpur Sadar", "Sreebardi"])
+                }
+            };
+
+            const locationHierarchy = {};
+            Object.keys(rawLocationHierarchy).forEach(divName => {
+                locationHierarchy[divName] = {};
+                Object.keys(rawLocationHierarchy[divName]).forEach(distName => {
+                    const upzMap = rawLocationHierarchy[divName][distName];
+                    const sortedUpzMap = {};
+                    Object.keys(upzMap)
+                        .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
+                        .forEach(upzName => {
+                            sortedUpzMap[upzName] = sortAlpha(upzMap[upzName]);
+                        });
+                    locationHierarchy[divName][distName] = sortedUpzMap;
+                });
+            });
+
+            function initLocationHierarchy(divId, distId, upzId, areaId) {
+                const divEl = document.getElementById(divId);
+                const distEl = document.getElementById(distId);
+                const upzEl = document.getElementById(upzId);
+                const areaEl = document.getElementById(areaId);
+                if (!divEl || !distEl || !upzEl || !areaEl) return;
+
+                divEl.innerHTML = '<option value="">Select Division</option>';
+                Object.keys(locationHierarchy).forEach(divName => {
+                    const opt = document.createElement('option');
+                    opt.value = divName;
+                    opt.textContent = divName;
+                    divEl.appendChild(opt);
+                });
+
+                divEl.addEventListener('change', () => {
+                    distEl.innerHTML = '<option value="">Select District</option>';
+                    upzEl.innerHTML = '<option value="">Select Upazila</option>';
+                    areaEl.innerHTML = '<option value="">Select Area</option>';
+
+                    const districts = locationHierarchy[divEl.value];
+                    if (districts) {
+                        Object.keys(districts)
+                            .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
+                            .forEach(distName => {
+                                const opt = document.createElement('option');
+                                opt.value = distName;
+                                opt.textContent = distName;
+                                distEl.appendChild(opt);
+                            });
+                    }
+                    if (currentMode === 'signup') {
+                        syncDesktopPanSize(true);
+                    }
+                });
+
+                distEl.addEventListener('change', () => {
+                    upzEl.innerHTML = '<option value="">Select Upazila</option>';
+                    areaEl.innerHTML = '<option value="">Select Area</option>';
+
+                    const upazilas = locationHierarchy[divEl.value]?.[distEl.value];
+                    if (upazilas) {
+                        Object.keys(upazilas)
+                            .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
+                            .forEach(upzName => {
+                                const opt = document.createElement('option');
+                                opt.value = upzName;
+                                opt.textContent = upzName;
+                                upzEl.appendChild(opt);
+                            });
+                    }
+                });
+
+                upzEl.addEventListener('change', () => {
+                    areaEl.innerHTML = '<option value="">Select Area</option>';
+                    const areas = locationHierarchy[divEl.value]?.[distEl.value]?.[upzEl.value];
+                    if (areas) {
+                        sortAlpha(areas).forEach(areaName => {
+                            const opt = document.createElement('option');
+                            opt.value = areaName;
+                            opt.textContent = areaName;
+                            areaEl.appendChild(opt);
+                        });
+                    }
+                });
+            }
+
+            initLocationHierarchy('division', 'district', 'upazila', 'area');
+            initLocationHierarchy('m-division', 'm-district', 'm-upazila', 'm-area');
+
+            const authCard = document.getElementById('auth-card');
+            const desktopWrapper = document.getElementById('desktop-panel-wrapper');
+            const desktopSigninPanel = document.getElementById('desktop-signin-panel');
+            const desktopSignupPanel = document.getElementById('desktop-signup-panel');
+            const overlayContainer = document.getElementById('desktop-overlay-container');
+            const overlayTrack = document.getElementById('desktop-overlay-track');
+            const overlaySeam = document.getElementById('overlay-seam');
+
+            const mobileSigninBox = document.getElementById('mobile-signin-box');
+            const mobileSignupBox = document.getElementById('mobile-signup-box');
+            const mobileBannerSignin = document.getElementById('mobile-banner-signin');
+            const mobileBannerSignup = document.getElementById('mobile-banner-signup');
+
+            function syncDesktopPanSize(isSignUp) {
+                if (window.innerWidth < 768) return;
+                const activePanel = isSignUp ? desktopSignupPanel : desktopSigninPanel;
+                const targetHeight = Math.max(activePanel.scrollHeight + 24, isSignUp ? 660 : 480);
+                authCard.style.minHeight = `${targetHeight}px`;
+                desktopWrapper.style.minHeight = `${targetHeight}px`;
+            }
+
+            let currentMode = 'signin';
+
+            function setMode(mode) {
+                currentMode = mode;
+                const isSignUp = mode === 'signup';
+
+                if (isSignUp) {
+                    overlayContainer.style.transform = 'translateX(-100%)';
+                    overlayTrack.style.transform = 'translateX(50%)';
+                    
+                    overlaySeam.classList.remove('left-0');
+                    overlaySeam.classList.add('right-0');
+
+                    desktopSigninPanel.classList.remove('opacity-100', 'z-20');
+                    desktopSigninPanel.classList.add('opacity-0', 'z-10', 'pointer-events-none', 'translate-x-8');
+
+                    desktopSignupPanel.classList.remove('opacity-0', 'z-10', 'pointer-events-none', '-translate-x-8');
+                    desktopSignupPanel.classList.add('opacity-100', 'z-20', 'translate-x-0');
+                } else {
+                    overlayContainer.style.transform = 'translateX(0%)';
+                    overlayTrack.style.transform = 'translateX(0%)';
+
+                    overlaySeam.classList.remove('right-0');
+                    overlaySeam.classList.add('left-0');
+
+                    desktopSigninPanel.classList.remove('opacity-0', 'z-10', 'pointer-events-none', 'translate-x-8');
+                    desktopSigninPanel.classList.add('opacity-100', 'z-20');
+
+                    desktopSignupPanel.classList.remove('opacity-100', 'z-20', 'translate-x-0');
+                    desktopSignupPanel.classList.add('opacity-0', 'z-10', 'pointer-events-none', '-translate-x-8');
+                }
+
+                syncDesktopPanSize(isSignUp);
+
+                if (isSignUp) {
+                    mobileSigninBox.classList.add('hidden');
+                    mobileSignupBox.classList.remove('hidden');
+                    mobileBannerSignin.classList.add('hidden');
+                    mobileBannerSignup.classList.remove('hidden');
+                } else {
+                    mobileSignupBox.classList.add('hidden');
+                    mobileSigninBox.classList.remove('hidden');
+                    mobileBannerSignup.classList.add('hidden');
+                    mobileBannerSignin.classList.remove('hidden');
+                }
+            }
+
+            syncDesktopPanSize(false);
+            window.addEventListener('resize', () => syncDesktopPanSize(currentMode === 'signup'));
+
+            document.getElementById('overlay-signup-btn').addEventListener('click', () => setMode('signup'));
+            document.getElementById('to-signup-link').addEventListener('click', () => setMode('signup'));
+            document.getElementById('overlay-signin-btn').addEventListener('click', () => setMode('signin'));
+            document.getElementById('to-signin-link').addEventListener('click', () => setMode('signin'));
+
+            document.getElementById('m-to-signup').addEventListener('click', () => setMode('signup'));
+            document.getElementById('m-banner-signup-btn').addEventListener('click', () => setMode('signup'));
+            document.getElementById('m-to-signin').addEventListener('click', () => setMode('signin'));
+            document.getElementById('m-banner-signin-btn').addEventListener('click', () => setMode('signin'));
+
+            document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('data-toggle-password');
+                    const input = document.getElementById(targetId);
+                    if (!input) return;
+
+                    const isHidden = input.type === 'password';
+                    input.type = isHidden ? 'text' : 'password';
+                    
+                    btn.innerHTML = `<i data-lucide="${isHidden ? 'eye' : 'eye-off'}" class="w-4 h-4"></i>`;
+                    lucide.createIcons({ nodes: [btn] });
+                });
+            });
+
+            // Connection Helpers for Homepage.html
+            function saveActiveSession(userObj) {
+                localStorage.setItem('tfw_active_user', JSON.stringify(userObj));
+            }
+
+            function handleLoginSubmit(mobileVal, passwordVal) {
+                const cleanMobile = mobileVal.replace(/\s+/g, '');
+                if (!cleanMobile || !passwordVal.trim()) {
+                    showToast('Missing Credentials', 'Please enter both your mobile number and password.', 'error');
+                    return;
+                }
+                const mobileRegex = /^01[3-9]\d{8}$/;
+                if (!mobileRegex.test(cleanMobile)) {
+                    showToast('Invalid Mobile Number', 'Please enter a valid 11-digit Bangladesh mobile number.', 'error');
+                    return;
+                }
+                if (passwordVal.length < 8) {
+                    showToast('Invalid Password', 'Password must be at least 8 characters long.', 'error');
+                    return;
+                }
+
+                // Match previously registered user if present
+                const registeredUsers = JSON.parse(localStorage.getItem('tfw_registered_users') || '[]');
+                const matchedUser = registeredUsers.find(u => u.mobile === cleanMobile);
+
+                const sessionData = matchedUser
+                    ? { ...matchedUser, loggedInAt: Date.now() }
+                    : {
+                        name: `Shopper (${cleanMobile.slice(-4)})`,
+                        mobile: cleanMobile,
+                        email: `${cleanMobile}@thefashionwing.com`,
+                        address: {
+                            division: 'Dhaka',
+                            district: 'Dhaka',
+                            upazila: 'Dhaka North City Corporation',
+                            area: 'Gulshan-1',
+                            houseRoad: 'House 12, Road 04'
+                        },
+                        loggedInAt: Date.now()
+                    };
+
+                saveActiveSession(sessionData);
+                showToast('Welcome Back!', `Authenticated "${matchedUser.name}!". Redirecting to Home...`, 'success');
+                setTimeout(() => {
+                    window.location.href = HOME_PAGE_URL;
+                }, 1000);
+            }
+
+            function validateAndSubmitSignup(fields) {
+                const { name, mobile, email, division, district, upazila, area, houseRoad, password, repassword } = fields;
+
+                if (!name || !mobile || !division || !district || !upazila || !area || !houseRoad || !password || !repassword) {
+                    showToast('Incomplete Form', 'Please fill out all fields including Division, District, Upazila, and Area.', 'error');
+                    return;
+                }
+                const mobileRegex = /^01[3-9]\d{8}$/;
+                const cleanMobile = mobile.replace(/\s+/g, '');
+                if (!mobileRegex.test(cleanMobile)) {
+                    showToast('Invalid Mobile Number', 'Please enter a valid 11-digit Bangladesh mobile number.', 'error');
+                    return;
+                }
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(email)) {
+                    showToast('Invalid Email', 'Please enter a valid email address.', 'error');
+                    return;
+                }
+                if (password.length < 8) {
+                    showToast('Weak Password', 'Password must be at least 8 characters long.', 'error');
+                    return;
+                }
+                if (password !== repassword) {
+                    showToast('Password Mismatch', 'Re-entered password does not match.', 'error');
+                    return;
+                }
+
+                const newUser = {
+                    name,
+                    mobile: cleanMobile,
+                    email,
+                    address: { division, district, upazila, area, houseRoad },
+                    createdAt: Date.now()
+                };
+
+                const registeredUsers = JSON.parse(localStorage.getItem('tfw_registered_users') || '[]');
+                const filteredUsers = registeredUsers.filter(u => u.mobile !== cleanMobile);
+                filteredUsers.unshift(newUser);
+                localStorage.setItem('tfw_registered_users', JSON.stringify(filteredUsers));
+
+                // Save active session & redirect to Homepage.html
+                saveActiveSession(newUser);
+                showToast('Account Created!', `Welcome aboard, ${name}! Redirecting to Home...`, 'success');
+                setTimeout(() => {
+                    window.location.href = HOME_PAGE_URL;
+                }, 1100);
+            }
+
+            document.getElementById('desktop-login-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                handleLoginSubmit(
+                    document.getElementById('login-mobile').value,
+                    document.getElementById('login-password').value
+                );
+            });
+
+            document.getElementById('mobile-login-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                handleLoginSubmit(
+                    document.getElementById('m-login-mobile').value,
+                    document.getElementById('m-login-password').value
+                );
+            });
+
+            document.getElementById('desktop-signup-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                validateAndSubmitSignup({
+                    name: document.getElementById('signup-name').value.trim(),
+                    mobile: document.getElementById('signup-mobile').value.trim(),
+                    email: document.getElementById('signup-email').value.trim(),
+                    division: document.getElementById('division').value,
+                    district: document.getElementById('district').value,
+                    upazila: document.getElementById('upazila').value,
+                    area: document.getElementById('area').value,
+                    houseRoad: document.getElementById('house-road').value.trim(),
+                    password: document.getElementById('signup-password').value,
+                    repassword: document.getElementById('signup-repassword').value
+                });
+            });
+
+            document.getElementById('mobile-signup-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                validateAndSubmitSignup({
+                    name: document.getElementById('m-signup-name').value.trim(),
+                    mobile: document.getElementById('m-signup-mobile').value.trim(),
+                    email: document.getElementById('m-signup-email').value.trim(),
+                    division: document.getElementById('m-division').value,
+                    district: document.getElementById('m-district').value,
+                    upazila: document.getElementById('m-upazila').value,
+                    area: document.getElementById('m-area').value,
+                    houseRoad: document.getElementById('m-house-road').value.trim(),
+                    password: document.getElementById('m-signup-password').value,
+                    repassword: document.getElementById('m-signup-repassword').value
+                });
+            });
+
+            document.querySelectorAll('[data-forgot-password]').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetUrl = el.getAttribute('href') || FORGOT_PASSWORD_URL;
+                    showToast('Redirecting...', 'Taking you to the password recovery page.', 'info');
+                    setTimeout(() => {
+                        window.location.href = targetUrl;
+                    }, 500);
+                });
+            });
+        });
+    </script>
+<script>(function(){const c=document.getElementById('toast-container');if(!c)return;const observer=new MutationObserver(()=>{const toast=c.lastElementChild;if(toast&&toast.textContent&&/success|welcome|logged in|account created/i.test(toast.textContent)){const saved=JSON.parse(localStorage.getItem('tfw_customer')||localStorage.getItem('tfw_user')||'null');if(saved&&(saved.name||saved.mobile)){toast.textContent=toast.textContent+' · '+(saved.name||'')+' '+(saved.mobile||'');}}});observer.observe(c,{childList:true,subtree:true});})();</script>
+</body>
+</html>
