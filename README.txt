@@ -1,7 +1,7 @@
 THE FASHION WING — FRONTEND UPDATE / DATABASE FOUNDATION
 NOT production-ready. Do not publish the admin or account pages to real customers yet.
 
-Six HTML files retain the original names. Open Homepage.html for local UI testing. Save payment settings in Admin Panel first; only explicitly enabled methods appear. COD is excluded when advance is required. Invoice download captures the preview; Print / Save PDF is a fallback. CDN access and logo.png are needed. Logo was not supplied.
+Six HTML files retain the original names. Open index.html for local UI testing. Save payment settings in Admin Panel first; only explicitly enabled methods appear. COD is excluded when advance is required. Invoice download captures the preview; Print / Save PDF is a fallback. CDN access and logo.png are needed. Logo was not supplied.
 
 schema.sql is a proposed MySQL 8 schema, not an integrated backend. Import into a new empty test database using phpMyAdmin. The existing HTML still uses LocalStorage. No server API, secure authentication, OTP delivery, payment verification, data migration or cross-device synchronization is implemented. Do not import real customer data until those are implemented. The DOB trigger protects database rows only after integration.
 
